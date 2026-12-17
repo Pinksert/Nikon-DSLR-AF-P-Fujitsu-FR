@@ -28,6 +28,7 @@
 ## 二、仓库结构
 
 ```
+firmware/    各机型解包后的 A 模块（子控制器固件，见 firmware/README.md）
 docs/        分析报告（Markdown，按时间顺序阅读）
 data/        函数清单 / 差分对照 / 形态分类等 TSV、TXT 数据
 tools/       固件解包、bsdiff 差分、A 镜像分析、D300 注入等 Python 脚本
@@ -95,7 +96,7 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 - **Ghidra 11.3.2 + JDK 21**；FR 处理器模块来自 `simeonpilgrim/ghidra_fujitsu_fr`，语言 ID `Fujitsu:BE:32:FRn`。
 - 常规 MIPS16 反汇编用自带 `MIPS:BE:32:default`，关键是把上下文位设成 `ISA_MODE`（不是 `ISAModeSwitch`），见 `DisasM16.java`。
 - Python 3 + `bsdiff4`（`pip install bsdiff4`）。
-- 固件来源（本仓库不再分发版权二进制）：Nikon 官方下载中心 / 归档直链的 `F-D600-V1xxW.exe`、`F-D7100-V1xxW.exe`、`F-D300-V111W.exe`、`F-D4-V111W.exe` 等，经 `tools/nikon_fw.py` 解包后得到 A/B 模块。
+- 固件来源：Nikon 官方下载中心 / 归档直链的 `F-D600-V1xxW.exe`、`F-D7100-V1xxW.exe`、`F-D300-V111W.exe`、`F-D4-V111W.exe` 等，经 `tools/nikon_fw.py` 解包后得到 A/B 模块。A 模块收录在 `firmware/`；B 模块（主控固件）见 Release 附件 [firmware-B](https://github.com/Pinksert/Nikon-DSLR-AF-P-Fujitsu-FR/releases/tag/firmware-B)。
 
 ---
 
@@ -110,4 +111,4 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 
 ## 五、免责声明
 
-本仓库内容仅供学习、互操作性与技术研究使用。尼康（Nikon）固件及其衍生物版权归尼康公司所有；仓库不包含任何固件二进制、更新程序或受版权保护的资源文件，仅包含自行产出的分析文档、统计表与脚本。请勿将本仓库内容用于任何商业或侵权用途。
+本仓库内容仅供学习、互操作性与技术研究使用，请勿用于商业用途。
