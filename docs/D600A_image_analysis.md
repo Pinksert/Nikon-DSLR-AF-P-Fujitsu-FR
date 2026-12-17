@@ -490,3 +490,56 @@ D600 A 的 MIPS16 反汇编里有约 13% 指令被 Ghidra 标成 `<undecoded>`�
 |---|---|
 | `work/tx19a_dis.py` | TX19A 完整解码器（16 位 ISA + EXTEND 32 位 + RRR/RR/SPECIAL 扩展） |
 | `work/tx19a_ext.py` | 仅对 Ghidra `<undecoded>` 行补充解码的轻量版本 |
+
+---
+
+## 17. 第八轮：位操作纳入符号执行 + 干净差分定位 AF-P "门控"
+
+### 17.1 干净反汇编重建
+- 修 `tx19a_dis.py`：扩展 SPECIAL 的基址映射（`base=1/2/3 → gp/sp/s8`，`base=0 → r0`），`lb/sb` 基址寄存器名用 `r(base)`。
+- 生成 `work/d600a_dis103.pkl`（3270 函数 / 263,136 条）与 `work/d600a_dis102.pkl`（3261 函数 / 263,597 条）——都用 `tx19a_dis.decode` 从已知函数起点顺序解码，不再有 `<undecoded>`。
+
+### 17.2 含位操作的 RAM 读写普查（`work/tx19a_census.py`）
+事件 38,464 条（旧版只统计 sb/sw/lb/lw；现加入 `btst/bext`=读、`bclr/bset/bins`=读-改-写，且基址 s8 由 `mov32r s8,rX` 追踪）。
+| RAM 地址 | 读（次/函数数） | 写（次/函数数） | 写者（函数 → 指令） |
+|---|---|---|---|
+| `0xFFFF490F` | 33 / 23 | **0 / 0** | 无（纳入位操作后仍为 0） |
+| `0xFFFF493D` | 100 / 61 | 15 / 10 | `bfc50ab0` sb；`bfc52348` bset/bclr bit0；`bfc53068` bclr bit4 / bset bit1 / bclr bit1；`bfc53494` bclr bit4,bit1；`bfc537d8` bclr bit0；`bfc53898` bclr bit0；`bfc6fc90` bset bit5；`bfc6fcf8` bset bit5；`bfc820ec` bclr bit2；`bfc9dec4` bset/bclr bit0 |
+| `0xFFFF493E` | 40 / 26 | 12 / 7 | `bfc50ab0` bclr bit3,bit5；`bfc5115c` bclr/bset bit2；`bfc51888` bset bit4；`bfc52590` bins bit3,bit1；`bfc530dc` bset bit4；`bfc53d58` bset bit0,bit4；`bfc53ea8` bclr bit5 |
+| `0xFFFF4944` | 21 / 21 | 1 / 1 | 仅 `bfc50ab0` sb（复位函数） |
+| `0xFFFF4FAD` | 33 / 33 | 2 / 2 | `bfc6ed24`、`bfc6eeb0` |
+
+→ `0xFFFF490F` 在 A 镜像 MIPS16 代码（含全部位操作）里确实**没有任何写入**；`0xFFFF4944` 只有复位函数写；两者都主要靠外部（B 主控/共享内存）或更间接路径更新。
+
+### 17.3 干净差分：1.03 新增的 "490F<3 && 4944==4" 门控
+用 `work/tx19a_diff.py` 对 33 个共有改动函数做 old↔new（old twin 在 `[new-0x1800, new+0x200]` 内按 4-gram dice 选）指令级对齐（`work/a_clean_diffs.txt`，141 块如 bfc590e8）。
+
+**最突出的重复模式**：1.03 中 **14 个函数**在入口处新增了同一段判定（1.02 中**没有任何函数**同时读这两个字段）：
+```
+lbu v0,0x490f ; sltiu v0,3 ; btnez  legacy
+lbu v0,0x4944 ; cmpi v0,4   ; btnez  legacy
+→ 进入 AF-P 新路径
+```
+这 14 个函数：`bfc263d0 / bfc274e4 / bfc2897c / bfc28d10 / bfc29340 / bfc2a848 / bfc3cf8c / bfc3d45c / bfc506c8 / bfc50f70 / bfc50ffc / bfc52e7c / bfc590e8 / bfc6eb64`。
+（1.02 里 490F 只是被读出来当状态字节：复制到状态结构 +0x1d（bfc3c418）、与 48F6 拼 16 位写 0x5570（bfc51f04）、bfc7fc68 里 `==0` 判断。）
+
+### 17.4 门控带来的新路径（差分示例）
+- **bfc506c8**（门控入口）：成立 → `jal bfc53500`；否则走旧逻辑 `btst 0xFFFF493D bit1 …`。
+- **bfc50ffc**：成立 → `jal bfc5115c`；否则 → 新拆出的 `bfc5113c`（写 `0xFFFF5528=0xe7`、`0xFFFF551D=2`、`0xFFFF551E=0`）。
+- **bfc52e7c**：成立（且 `0xFFFF48DD` bit0=0）→ `bfc50fa4 / bfc52348 / bfc527c0` + 延时 0x1388。
+- **bfc53500**（重写）：写命令 `0xb6` 到 `*a3`、`0xFFFF551D=3`、`0xFFFF551E=0`，延时 0x1388 → `bfc51ebc`、`bfc52348`；等待 `0xFFFF493B` bit0。
+- **bfc5115c**（新增/重写）：写 `0xFFFF551D=7`、`0xFFFF551E=0`；按 `0xFFFF4DCF` bit2、`0xFFFF493E` bit5/bit2 设状态；`bfins` 往状态结构写 2-bit 字段；清 a2 的 bit0/1。
+- **bfc5115c/bfc53500/bfc50f70** 共同写 `0xFFFF5528/5529`（新状态字节）与 `0xFFFF551D/551E`（命令/参数对）。
+- **bfc38a80** 尾部新增 `jal bfc3a538`；**bfc3a538** 重写为位域搬运（`0x2b(a2)` 的 bit 域 ← `0x25(a1)`）。
+- **bfc53ea8** 重写为倒计时函数（递减状态字节；到 0 时清 `0xFFFF493E` bit5/bit4）；**bfc545bc** 为全新函数（79 条 vs 旧 9 条）。
+
+### 17.5 判断
+- `0xFFFF490F`（取值 0..2）与 `0xFFFF4944`（==4）构成 **AF-P 有效模式**的组合条件；1.03 把它插在各模式分发/序列函数的入口，把控制流导向新增的 AF-P 序列（命令码 `0xb6 / 0x9 / 0xef / 0xe7`、状态 `0xFFFF5528/5529`、事件位 `0xFFFF493D/493E`）。
+- 这两个字段的写入不在 A 侧代码中 → 信息源在 B 主控（共享内存下发）或复位函数，符合“**AF-P 判定在 A 执行、镜头/模式信息由 B 提供**”的架构分工。
+
+### 第八轮产物
+| 文件 | 内容 |
+|---|---|
+| `work/tx19a_census.py` | 含 TX 位操作的符号执行普查（`d600a_events103.pkl`、`d600a_census8.pkl`） |
+| `work/tx19a_funcs.py` | 用 `tx19a_dis` 重建干净反汇编并缓存（`d600a_dis103.pkl`） |
+| `work/tx19a_diff.py` | 33 个共有函数 old↔new 干净指令差分（输出 `work/a_clean_diffs.txt`） |

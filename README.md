@@ -61,6 +61,7 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 | `d300a_regions.tsv` | D300 A 按 `st rp,@-r15` 序言重建的区域（供调用图/外设聚类参考） |
 | `d300_inrange_vs_d600.tsv` | D300 `0x170000–0x179000` 函数 vs D600 B 的指纹匹配 |
 | `d600a_globals.tsv` | 33 个共有函数的 ROM 指针表地址与 RAM 地址解析清单（LUI/ADDIU 复原） |
+| `a_clean_diffs.txt` | 33 个共有函数 1.02↔1.03 干净反汇编差分（含新增 `490F<3 && 4944==4` 门控与各新路径） |
 
 ### tools/
 
@@ -78,6 +79,9 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 | `a_resolve4.py` | 按存储字节跨度（sb/sh/sw）统计目标字节的覆盖写入 |
 | `tx19a_dis.py` | **TX19A 完整指令解码器**（16 位 ISA + EXTEND 32 位 + RRR/RR/SPECIAL 扩展，规则移植自 JollyRogerXP 的 TX19A IDA 插件） |
 | `tx19a_ext.py` | 仅对 Ghidra `<undecoded>` 行补充解码的轻量版本 |
+| `tx19a_census.py` | 含 TX 位操作(btst/bext/bclr/bset/bins)的 TX19A 符号执行 RAM 读写普查 |
+| `tx19a_funcs.py` | 用 `tx19a_dis` 按函数起点重建干净反汇编（缓存 pkl） |
+| `tx19a_diff.py` | 33 个共有改动函数 old↔new 干净指令级差分（对齐输出） |
 | `d300a_graph.py` / `d300a_regions.py` | D300 A 调用图/外设页引用统计、序言重建区域 |
 | `ghidra_scripts/DisasM16.java` | 用 Ghidra 上下文位 `ISA_MODE=1` 强制线性 MIPS16 反汇编（支持 TX19A 固件） |
 | `ghidra_scripts/DisasRange.java` / `DumpFuncs.java` / `DumpFuncInsns.java` / `DumpRange.java` / `DumpStrings.java` | FR/MIPS 定向反汇编、函数清单、函数指令导出、字符串导出 |
