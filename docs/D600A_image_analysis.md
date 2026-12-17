@@ -453,3 +453,40 @@ Ghidra 把 TX19A 的 MIPS16 扩展指令按标准 MIPS16e 解成 `addiu rX,-0xNN
 |---|---|
 | `work/a_resolve2.py` | 函数内符号执行（LUI+ADDIU / move / mem 基址跟踪） |
 | `work/a_resolve3.py` | 增加 ROM 指针表读取传播的版本（`python a_resolve3.py [--old] 0xffff490f ...`） |
+
+---
+
+## 16. 第七轮：TX19A 扩展指令解码器（补齐 Ghidra 的 `<undecoded>`）
+
+### 16.1 问题
+D600 A 的 MIPS16 反汇编里有约 13% 指令被 Ghidra 标成 `<undecoded>`（4 个分块文件合计 **39,691** 条，其中 `0x1F`-前缀 24,986、`0x1C`-前缀 4,834、`0x1D`-前缀 4,267、`0x1E`(EXTEND) 1,189 …）。这些指令大量出现在改动函数（如 `bfc3c980`、`bfc506c8`）中，导致语义断片。
+
+### 16.2 解决：移植 IDA TX19A 插件解码规则
+从 `simeonpilgrim/nikon-firmware-tools`（镜像 `fdkevin0/nikon-firmware-tools`）里的 *Tx19a IDA Plugin*（JollyRogerXP, 2009）的 `TX19Av2.cpp` 移植了全部解码逻辑：
+- 16 位 ISA 全部格式（ADDIU8/LI/BEQZ/BNEZ/LBU/LW/SW/…）；
+- **0x1C 前缀 = RRR 组**：`addu/subu/sll/srl/sra`、`mthi/mtlo`、`di/ei`；
+- **0x1D 前缀 = RR 组**：`slt/sltu/sllv/slrv/srav`、`cmp/neg/and/or/xor/not`、`mfhi/mflo`、`seb/seh/zeb/zeh`、`sadd/ssub/madd/maddu`、`mult/div`、`bfins`、`sync/eret`、`jalrc`；
+- **0x1F 前缀（F800–FFFF）= SPECIAL 组**：`btst/bclr/bset/bins/bext`（**内存位操作**）、`bal`、`lwfp/swfp`；
+- **0xF000–0xF7FF = EXTEND 前缀**（后接 16 位组成 32 位指令）：`lui/andi/ori/xori/addiu`、`li/cmpi/slti/sltiu`、长分支、`sb/sh/sw/lw/lbu/lhu/lh/lb`（长偏移）、扩展 SPECIAL 等。
+- 新增文件：`work/tx19a_dis.py`（完整解码器：`decode(buf, off, base) -> (size, text)`，可脱离 Ghidra 直接线性反汇编 TX19A 二进制）；`work/tx19a_ext.py`（只对 Ghidra `<undecoded>` 行做补充解码，测试用）。
+
+### 16.3 关键发现：`move s8, X` 实为 `mov32r s8, X`，SPECIAL 的基址寄存器固定是 s8(r30/fp)
+- 解码验证（`0xbfc3c8aa` 起）：
+  ```
+  bfc3c8aa  bclr bit1,0x0(s8)
+  bfc3c8ac  bclr bit0,0x0(s8)
+  bfc3c8ae  lbu  v0,0x0(s1)
+  bfc3c8b0  srl  v0,6
+  bfc3c8b2  bnez v0,0xbfc3c8c0
+  ```
+- 编译器用 `mov32r s8,rX`（Ghidra 误显示成 `move s8,rX`）把地址装进 **r30=s8/fp**，随后 `btst/bclr/bset/bins/bext bitN,0x0(s8)` 直接在内存上做位读写——这正是以前按“字面偏移”扫描看不到的访问通道。
+- 例：`bfc3ccba: addiu v0,0x493e; mov32r s8,v0; bext bit3,0x0(s8)` → 访问的就是 **0xFFFF493E 的 bit3**（之前 §15 解析器对 0xFFFF493E 完全无记录，原因在此）。同样 0xFFFF490C/490F、4944 等字段也可能通过位操作读写。
+
+### 16.4 下一步
+用 `tx19a_dis.py` 重新做一次带位操作的读/写普查（把 `bclr/bset/bins` 记为对 `[s8+off]` 的读-改-写），重新统计 `0xFFFF490F / 493E / 4944` 的写入者与共享性质，再看哪些写入路径来自旧的/新的 AF-P 代码。
+
+### 第七轮产物
+| 文件 | 内容 |
+|---|---|
+| `work/tx19a_dis.py` | TX19A 完整解码器（16 位 ISA + EXTEND 32 位 + RRR/RR/SPECIAL 扩展） |
+| `work/tx19a_ext.py` | 仅对 Ghidra `<undecoded>` 行补充解码的轻量版本 |

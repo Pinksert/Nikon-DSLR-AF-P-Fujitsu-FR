@@ -74,11 +74,17 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 | `a_m16_view.py` / `a_func_diff.py` | 查看插入块上下文、两个函数指令级对齐差分 |
 | `a_form_classify.py` | 33 个共有函数的新/旧形态分类（`dice_new` vs `dice_old`） |
 | `a_resolve.py` | TX19A LUI/ADDIU 全局寻址解析：把 `addiu rX,-0xNNNN` 当 LUI 复原 RAM(0xFFFF0000)/ROM 表地址 |
+| `a_resolve2.py` / `a_resolve3.py` | 函数内符号执行 + ROM 指针表传播，统计 RAM 字段读写者 |
+| `a_resolve4.py` | 按存储字节跨度（sb/sh/sw）统计目标字节的覆盖写入 |
+| `tx19a_dis.py` | **TX19A 完整指令解码器**（16 位 ISA + EXTEND 32 位 + RRR/RR/SPECIAL 扩展，规则移植自 JollyRogerXP 的 TX19A IDA 插件） |
+| `tx19a_ext.py` | 仅对 Ghidra `<undecoded>` 行补充解码的轻量版本 |
 | `d300a_graph.py` / `d300a_regions.py` | D300 A 调用图/外设页引用统计、序言重建区域 |
 | `ghidra_scripts/DisasM16.java` | 用 Ghidra 上下文位 `ISA_MODE=1` 强制线性 MIPS16 反汇编（支持 TX19A 固件） |
 | `ghidra_scripts/DisasRange.java` / `DumpFuncs.java` / `DumpFuncInsns.java` / `DumpRange.java` / `DumpStrings.java` | FR/MIPS 定向反汇编、函数清单、函数指令导出、字符串导出 |
 
 ---
+
+10. **TX19A 扩展指令补齐**：Ghidra 对约 13% 指令输出 `<undecoded>`（`0x1F` SPECIAL 组 `btst/bclr/bset/bins/bext` 内存位操作、`0x1C` RRR、`0x1D` RR 组）；移植 IDA 插件规则得到 `tx19a_dis.py`。SPECIAL 16 位形式的基址寄存器固定是 **r30=s8/fp**，编译器用 `mov32r s8,rX` 装指针后做内存位读写——这解释了 `0xFFFF493E` 等字段此前“无字面偏移访问”的现象（实为 `bext bit3,0(s8)`）。
 
 ## 三、复现环境
 
