@@ -365,3 +365,52 @@ D4 1.11（`a720m011102.bin`，版头 1.11，构建 2016-11-29）、D4S 1.33（`a
 
 ### 13.4 补记：`0x9E453DF4` 位域存取器群（`0x463Exx` / `0x464Bxx`）
 `0x463E00–0x464C90` 是围绕 `0x9E453DF4`、`0x9E453E7C`、`0x9E453E7E`、`0x9E453E8A` 等状态字节的**位域 getter/setter 群**（1.03 新增/扩展位：`0x9E453DF4` bit1/bit2：`borh/bandh 0x4/0xb`、`borl/bandl 0x4/0xb`；`0x9E453E7C` bit1、`0x9E453E7E` bit3 等），形如 `ldub @状态; lsl2 0x1a; lsr2 0x1f; ... and 1; beq → set/clear; ret`。这类存取器与强制清零/置位入口（`0x1E5940` 清 `0x9E453DF4`/`0x9E453DF7` 位）配对，说明 1.03 在 `0x9E453Dxx–0x9E453Exx` 状态块里**新增了若干位标志及其访问函数**。
+
+---
+
+## 14. 第五轮：TX19A 全局寻址的破解——RAM(0xFFFF0000) / 外设(0xFF00xxxx) / ROM 指针表
+
+### 14.1 关键发现：4 字节 `addiu rX,-0xNNNN` 其实是 `LUI`
+Ghidra 把 TX19A 的 MIPS16 扩展指令按标准 MIPS16e 解成 `addiu rX,-0xNNNN`，但结合上下文可确定它是 **LUI rX, 0xNNNN（取高 16 位）**：
+- 32 位启动代码里有同位写法：`bfc00990: lui $t8,0xffff; sw $t0,0x4528($t8)` → 写 **0xFFFF4528**；
+- 按 `LUI + 后随 addiu/偏移` 复原后，`bfc590e8` 的 `addiu v0,-0x4034; addiu v0,-0x4b08` = `LUI v0,0xBFCC` + `ADDIU v0,-0x4B08` = **0xBFCBB4F8**，而该处（镜像偏移 0xBB4F8）正好是数据区里一张 **0xFFFFxxxx 指针表**（`ffff228e ffff4860 ffff1d38 ffff0064 ffff229d ffff4fe8 …`）；
+- 镜像 `0xB8000–0xD0000` 数据区共有 **8846 个** 4 字节对齐的 0xFFFFxxxx 指针 → 证实是“指向 RAM 状态对象的指针表”。
+- 同理 `addiu v0,-0x1; lbu v0,0x490F(v0)` = `LUI v0,0xFFFF` → **0xFFFF490F**。
+
+### 14.2 地址空间图（D600 A / TX19A）
+| 区间 | 用途 |
+|---|---|
+| `0xBFC00000+` | Flash 镜像：代码 `0x9000–0xB7xxx` + 只读数据/指针表 `0xB8000–0xCxxxx` |
+| `0xFFFF0000–0xFFFFFFFF` | RAM（栈顶 `0xFFFFFFE0`，全局状态块 `0xFFFF48xx–0xFFFF56xx`，低页 `0xFFFF00xx`） |
+| `0xFF000000+` | 外设寄存器（如 `0xFF004A50`、`0xFF001914`、`0xFF004E0C…`，函数里直接 `sb/sw` 的位操作） |
+
+### 14.3 33 个共有函数解析结果（`work/d600a_globals.tsv`）
+每个函数开头从 ROM 表取指针：`LUI rX,0xBFCB` + `ADDIU`，表地址集中在 `0xBFCB7428–0xBFCBB4F8`；表中条目全是 `0xFFFFxxxx` 指针。例：
+- `bfc590e8`：表 `0xBFCBB4F8` → `[0]=0xFFFF228E`（byte0 类型∈{2,3}）、`[+4]=0xFFFF4860`、`[+8]=0xFFFF1D38`（两者逐字节同步/合并）；后续访问 `0xFFFF4842/4880/490F/493E/4944/4B3C/4BDB/4FAD/4FE6/4FFE/2296/22C5`。
+- `bfc53500`：表 `0xBFCBB32C` → `[0xFFFF5528,0xFFFF4525,0xFFFF5523,…]`，读写 `0xFFFF493B/551D/551E`。
+- `bfc506c8`：表 `0xBFCBAF38` → `[0xFFFF5564,0xFFFF48DC,0xFFFF5519,…]`，读写 `0xFFFF48D8/48E0/490F/493D/493F/4940/4941/4944/5522`。
+- 无 ROM 表者仅 `bfc2897c`（直接访问 RAM 常量）。
+（完整 33 行见 `work/d600a_globals.tsv`：`d600_func, d7100_func, rom_tables, ram_addrs`。）
+
+### 14.4 共享状态字段热度（按可解析指令统计）
+| RAM 地址 | 读（函数数） | 写（函数数） | 说明 |
+|---|---|---|---|
+| `0xFFFF4FAD` | 32 | 2 | 全 33 函数里 32 个读 — 最热的公共状态/模式位 |
+| `0xFFFF490F` | 19 | 0 | 只读；`<3` 判定（模式/状态码） |
+| `0xFFFF4944` | 20 | 1 | 只读为主；`==4` 判定 |
+| `0xFFFF4FE6` | 12 | 1 | 读为主 |
+| `0xFFFF551D` / `0xFFFF551E` | 1–2 | **16 / 15** | 多函数写 — 写入型共享输出字节 |
+| `0xFFFF493D` | — | 1 | 写入口 |
+| `0xFFFF0060/0064/0067/0039/0048` | 少数 | 少数 | 低页 RAM（系统级） |
+| `0xFF004A50 / 0xFF001914 / 0xFF004E0C/0E10/0E18` | — | 8–16 | **外设寄存器**（函数直接位操作） |
+
+### 14.5 结论
+- 33 个共有改动函数围绕同一套 **RAM 状态块 `0xFFFF48xx–0xFFFF56xx`** 工作，绝大多数读 `0xFFFF4FAD / 490F / 4944`（公共模式/状态输入），向 `0xFFFF551D/551E` 写共享输出；每函数另有自己的 ROM 指针表入口（0xBFCB7xxx–BBxxx）。
+- 这与 §9 的最大函数行为一致：`s5=0xBFCBB4F8` 表 → 指向 RAM 对象（`0xFFFF228E` 等），比较/同步 `0xFFFF4860` 与 `0xFFFF1D38` 两个 RAM 结构体字节并写回 — 属于“**状态块 + 指针表驱动**”的控制固件结构，而不是直接 MMIO 位操作（该 A 核把实时 IO 留给外设寄存器的少量函数）。
+- 仍未拿到语义名称：`0xFFFF490F/4944/4FAD` 由谁写入（可能是另一 CPU 通过共享 RAM/邮箱或未改动函数写）是下一步定位“AF-P 输入信号/模式”的关键线索。
+
+### 第五轮产物
+| 文件 | 内容 |
+|---|---|
+| `work/a_resolve.py` | LUI/ADDIU 寻址解析脚本（对任意 A 镜像 txt 输出函数级 RAM/ROM 地址） |
+| `work/d600a_globals.tsv` | 33 个共有函数 → ROM 表地址、RAM 地址清单 |

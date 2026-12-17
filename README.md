@@ -21,6 +21,7 @@
 6. **分工判断**：A 镜像偏「实时机构 / 接口时序」（状态块扩容、逐字节同步、命令字节+延时序列），B 镜像偏「系统状态 / UI / 测光」（全局事件标志、RTOS 通知）。
 7. **D300 移植结论**：D300 A（512 KB FR，1.11）与 D300 B（7 MB FR，1.11）均为富士通 FR + Softune REALOS/FR；与 TX19A 指令集不兼容，**AF-P 逻辑不能二进制移植，必须按功能在 FR 上重写**。已给出 D300 固件注入方案（A/B 基址、安全洞穴、10 B 跳板、CRC-16 重算、`d300_patch.py`）。
 8. **D300 A 首轮**：799 个 Ghidra 函数（`0x8096a–0xfecc4`），全量反汇编 213,657 条，`int 0x40`（REALOS 系统调用）1001 处；直接位操作 `0x3f8xx / 0x41cxx` 等控制寄存器；最大函数 `0x0a25e2`（5344 B）、`0x0b6d66`（4094 B）。
+9. **TX19A 寻址破解**：Ghidra 把 4 字节 `addiu rX,-0xNNNN` 当成了 addiu，实际是 `LUI rX,0xNNNN`（高 16 位）。据此还原出 D600 A 的三段地址空间：Flash `0xBFC00000+`（代码+ROM 指针表 `0xBFCB7xxx–BBxxx`）、RAM `0xFFFF0000` 段（全局状态块 `0xFFFF48xx–0xFFFF56xx`，栈顶 `0xFFFFFFE0`）、外设 `0xFF00xxxx`。33 个共有函数都以 ROM 指针表（表中条目为 `0xFFFFxxxx` RAM 指针）为入口，共享读取 `0xFFFF4FAD`(32 函数)/`0xFFFF490F`(19)/`0xFFFF4944`(20)，并向 `0xFFFF551D/551E`(16/15 函数) 写共享状态。
 
 ---
 
@@ -44,7 +45,8 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 | `D600_AFP_diff_report.md` | D600 1.02→1.03（AF-P + AF-P DX 引入版）架构确认与 bsdiff 差分总览 |
 | `D600_cluster_analysis_report.md` | D600 B `0x170000–0x178000` 簇函数分类（SAME/MOD/NEW）与 D300↔D600 指纹匹配 |
 | `D600_deep_semantics_addendum.md` | 簇语义拆解修正：该簇实为存储卡/FAT 模块；列出更像 AF-P 的 B 侧新插入候选 |
-| `D600A_image_analysis.md` | **主线报告**：D600 A（TX19A）1.02→1.03 全镜像分析、D7100 A 对照、33 个共有改动函数、形态分类、D300 A 首轮、B 侧候选核对（§1–§13） |
+| `D600A_image_analysis.md` | **主线报告**：D600 A（TX19A）1.02→1.03 全镜像分析、D7100 A 对照、33 个共有改动函数、形态分类、D300 A 首轮、B 侧候选核对、TX19A 全局寻址与 RAM/ROM 指针表（§1–§14） |
+| `D600_AFP_diff_report.md` / `D600_cluster_analysis_report.md` / `D600_deep_semantics_addendum.md` | D600 B（FR 主控）差分、`0x170000–0x178000` 簇修正（实为存储卡/FAT）与 B 侧候选 |
 
 ### data/
 
@@ -58,6 +60,7 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 | `d300a_funcs.txt` | D300 A Ghidra 函数清单（799 个：起始地址,大小,名称） |
 | `d300a_regions.tsv` | D300 A 按 `st rp,@-r15` 序言重建的区域（供调用图/外设聚类参考） |
 | `d300_inrange_vs_d600.tsv` | D300 `0x170000–0x179000` 函数 vs D600 B 的指纹匹配 |
+| `d600a_globals.tsv` | 33 个共有函数的 ROM 指针表地址与 RAM 地址解析清单（LUI/ADDIU 复原） |
 
 ### tools/
 
@@ -70,6 +73,7 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 | `a_func_inv.py` / `a_final_match.py` / `a_match_full.py` | MIPS16 A 镜像函数切分、改动清单、跨机型指纹匹配 |
 | `a_m16_view.py` / `a_func_diff.py` | 查看插入块上下文、两个函数指令级对齐差分 |
 | `a_form_classify.py` | 33 个共有函数的新/旧形态分类（`dice_new` vs `dice_old`） |
+| `a_resolve.py` | TX19A LUI/ADDIU 全局寻址解析：把 `addiu rX,-0xNNNN` 当 LUI 复原 RAM(0xFFFF0000)/ROM 表地址 |
 | `d300a_graph.py` / `d300a_regions.py` | D300 A 调用图/外设页引用统计、序言重建区域 |
 | `ghidra_scripts/DisasM16.java` | 用 Ghidra 上下文位 `ISA_MODE=1` 强制线性 MIPS16 反汇编（支持 TX19A 固件） |
 | `ghidra_scripts/DisasRange.java` / `DumpFuncs.java` / `DumpFuncInsns.java` / `DumpRange.java` / `DumpStrings.java` | FR/MIPS 定向反汇编、函数清单、函数指令导出、字符串导出 |
