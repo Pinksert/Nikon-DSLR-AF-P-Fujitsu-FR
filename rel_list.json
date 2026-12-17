@@ -1,0 +1,46 @@
+[
+  {
+    "url": "https://api.github.com/repos/Pinksert/Nikon-DSLR-AF-P-Fujitsu-FR/releases/486637941",
+    "assets_url": "https://api.github.com/repos/Pinksert/Nikon-DSLR-AF-P-Fujitsu-FR/releases/486637941/assets",
+    "upload_url": "https://uploads.github.com/repos/Pinksert/Nikon-DSLR-AF-P-Fujitsu-FR/releases/486637941/assets{?name,label}",
+    "html_url": "https://github.com/Pinksert/Nikon-DSLR-AF-P-Fujitsu-FR/releases/tag/firmware-B",
+    "id": 486637941,
+    "author": {
+      "login": "Pinksert",
+      "id": 172054412,
+      "node_id": "U_kgDOCkFXjA",
+      "avatar_url": "https://avatars.githubusercontent.com/u/172054412?v=4",
+      "gravatar_id": "",
+      "url": "https://api.github.com/users/Pinksert",
+      "html_url": "https://github.com/Pinksert",
+      "followers_url": "https://api.github.com/users/Pinksert/followers",
+      "following_url": "https://api.github.com/users/Pinksert/following{/other_user}",
+      "gists_url": "https://api.github.com/users/Pinksert/gists{/gist_id}",
+      "starred_url": "https://api.github.com/users/Pinksert/starred{/owner}{/repo}",
+      "subscriptions_url": "https://api.github.com/users/Pinksert/subscriptions",
+      "organizations_url": "https://api.github.com/users/Pinksert/orgs",
+      "repos_url": "https://api.github.com/users/Pinksert/repos",
+      "events_url": "https://api.github.com/users/Pinksert/events{/privacy}",
+      "received_events_url": "https://api.github.com/users/Pinksert/received_events",
+      "type": "User",
+      "user_view_type": "public",
+      "site_admin": false
+    },
+    "node_id": "RE_kwDOWXT8z84dAYF1",
+    "tag_name": "firmware-B",
+    "target_commitish": "main",
+    "name": "Firmware B modules (各机型主控固件)",
+    "draft": false,
+    "immutable": false,
+    "prerelease": false,
+    "created_at": "2026-12-17T16:00:02Z",
+    "updated_at": "2026-12-17T16:01:44Z",
+    "published_at": "2026-12-17T16:01:44Z",
+    "assets": [
+
+    ],
+    "tarball_url": "https://api.github.com/repos/Pinksert/Nikon-DSLR-AF-P-Fujitsu-FR/tarball/firmware-B",
+    "zipball_url": "https://api.github.com/repos/Pinksert/Nikon-DSLR-AF-P-Fujitsu-FR/zipball/firmware-B",
+    "body": "解包出的各机型 B 模块（主控固件；D300/D600 为 FR，D7100/D4/D4S/Df 为 ARM），来自官方固件更新包，经 tools/nikon_fw.py 解包。A 模块在仓库 firmware/ 目录中。"
+  }
+]

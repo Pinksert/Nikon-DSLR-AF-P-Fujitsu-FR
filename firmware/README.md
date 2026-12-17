@@ -1,7 +1,7 @@
 # firmware/ —— 各机型 A 模块（子控制器固件）
 
 - 目录内为解包出的 **A 模块**（D300 为 FR 512 KB；D600 / D7100 / D4 / D4S / Df 为 TX19A 1 MB）。
-- **B 模块**（主控固件，7–25 MB/个）体积较大，放在本仓库的 Release 附件中：见 [Firmware B modules (A/B unpacked)](../../releases/tag/firmware-B)。
+- **B 模块**（主控固件，7–25 MB/个）体积较大，放在本仓库的 Release 附件中：见 [Firmware B modules (A/B unpacked)](https://github.com/Pinksert/Nikon-DSLR-AF-P-Fujitsu-FR/releases/tag/firmware-B)。
 - 由官方固件更新包（F-D300-V111W / F-D600-V1xxW / F-D7100-V1xxW / F-D4-V111W / F-D4S-V1xxW / F-DF-V1xxW 等）经 `tools/nikon_fw.py` 解包得到；仅供固件兼容性与互操作性研究。
 - D600 1.04 的 A 与 1.03 相同（`a910010302.bin`）；D7100 1.05 的 A 与 1.04 相同（`a760m010400.bin`）。
 
