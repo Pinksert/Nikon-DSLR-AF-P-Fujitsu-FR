@@ -1,0 +1,8 @@
+__pycache__/
+*.pyc
+*.bin
+*.exe
+*.rar
+*.pkl
+*.log
+.DS_Store
