@@ -159,7 +159,7 @@ class Asm:
             self.b[off:off + 2] = struct.pack('>H', op | (disp & 0xFF))
 
 
-def build_stubs():
+def build_stubs(orig):
     asm = Asm(CAVE_VA)
     # 0x0F5A34: C8 scatter destination table (8 entries)
     asm.label('c8_table')
@@ -257,7 +257,7 @@ def build_stubs():
     asm.label('scat_c8')
     # exact copy of D300's C2 scatter (0x0A886A..0x0A8897, 46 bytes) with the
     # table pointer at +0x10 replaced by C8_TABLE_VA; relative bgt/blt stay valid
-    orig = bytes(ORIG_BYTES[0x0A886A - BASE:0x0A8898 - BASE])
+    orig = bytes(orig[0x0A886A - BASE:0x0A8898 - BASE])
     assert len(orig) == 46 and orig[:14] == bytes.fromhex('0660c004a800ed039bac89c8970c')
     assert orig[0x10:0x14] == bytes.fromhex('9bed66f0')  # ldi20 0xe66f0,r13
     blk = bytearray(orig)
@@ -296,16 +296,26 @@ def build_stubs():
     return asm
 
 
-# original image bytes for the copied scatter block (loaded lazily)
-ORIG_BYTES = b''
+def default_src():
+    """Locate the stock A3000111.bin in either the local work tree or the repo."""
+    here = os.path.dirname(os.path.abspath(__file__))
+    cands = [
+        os.environ.get('D300_A_IMAGE', ''),
+        os.path.join(here, '..', 'd300_repo', 'A3000111.bin'),
+        os.path.join(here, '..', 'firmware', 'D300', 'A3000111.bin'),
+        os.path.join(here, '..', '..', 'firmware', 'D300', 'A3000111.bin'),
+    ]
+    for c in cands:
+        if c and os.path.isfile(c):
+            return os.path.normpath(c)
+    raise SystemExit('A3000111.bin not found; pass --src (tried: %s)' % ', '.join(x for x in cands if x))
 
 
 def make_image(src_path, out_path):
-    global ORIG_BYTES
     d = bytearray(open(src_path, 'rb').read())
     assert len(d) == 0x80002, len(d)
     assert binascii.crc_hqx(bytes(d[:-2]), 0) == struct.unpack('>H', d[-2:])[0], 'source CRC mismatch'
-    ORIG_BYTES = bytes(d)
+    orig = bytes(d)
 
     # sanity: expected original bytes at the hook points
     assert d[T_E7 - BASE:T_E7 - BASE + 12] == bytes.fromhex('9b46562cce7016609b4c5622'), d[T_E7 - BASE:T_E7 - BASE + 12].hex()
@@ -315,7 +325,7 @@ def make_image(src_path, out_path):
     # cave must be 0xFF
     assert all(x == 0xFF for x in d[CAVE_OFF:CAVE_END]), 'cave not empty 0xFF'
 
-    asm = build_stubs()
+    asm = build_stubs(orig)
     cave = bytes(asm.b)
     assert len(cave) < CAVE_END - CAVE_OFF
     d[CAVE_OFF:CAVE_OFF + len(cave)] = cave
@@ -352,10 +362,16 @@ def make_image(src_path, out_path):
 
 
 if __name__ == '__main__':
+    import argparse
+    ap = argparse.ArgumentParser(description='Build D300 A AF-P minimal stub image')
+    ap.add_argument('--src', default=None, help='stock A3000111.bin (default: auto-detect)')
+    ap.add_argument('--out', default=None, help='output image (default: A3000111_afp.bin next to this script)')
+    args = ap.parse_args()
     here = os.path.dirname(os.path.abspath(__file__))
-    src = os.path.join(here, '..', 'd300_repo', 'A3000111.bin')
-    dst = os.path.join(here, 'A3000111_afp.bin')
+    src = args.src or default_src()
+    dst = args.out or os.path.join(here, 'A3000111_afp.bin')
     info = make_image(src, dst)
+    print('src:', src)
     print('wrote', dst)
     print('stub bytes:', info['length'], ' crc:', hex(info['crc']))
     for k, v in info['labels'].items():

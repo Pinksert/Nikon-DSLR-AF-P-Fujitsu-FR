@@ -54,6 +54,18 @@
     "B6_gate_true_frame": {
       "pass": true,
       "detail": "gate=0x03 buf=['0xb6', '0x0', '0x0'] tx=3 rx=0 stub_calls=['0xa8f10'] stop=到达停止点 0x000A6B64"
+    },
+    "integrated_B6_then_EF": {
+      "pass": true,
+      "detail": "buf[0] write seq=['0xb6', '0xea', '0xef'] final=['0xef', '0x3', '0x3', '0x2', '0x0', '0x18', '0x0'] tx=7 rx=0"
+    },
+    "regression_E7_fallback_matches_stock": {
+      "pass": true,
+      "detail": "non-stack RAM diff addresses=[] (0)"
+    },
+    "regression_C2_fallback_matches_stock": {
+      "pass": true,
+      "detail": "non-stack RAM diff addresses=[] (0)"
     }
   },
   "fails": []

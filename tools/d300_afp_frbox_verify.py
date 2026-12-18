@@ -86,12 +86,13 @@ def run_ef_scenario(sim, rx40, c2_bytes=None, f1_rx7=0x10, pre=None):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--frbox', default=DEFAULT_FRBOX)
-    ap.add_argument('--src', default=os.path.join(HERE, '..', 'd300_repo', 'A3000111.bin'))
+    ap.add_argument('--src', default=None)
     ap.add_argument('--patched', default=os.path.join(HERE, 'A3000111_afp.bin'))
     ap.add_argument('--json', default=os.path.join(HERE, 'd300_afp_frbox_results.json'))
     args = ap.parse_args()
 
-    info = S.make_image(os.path.abspath(args.src), os.path.abspath(args.patched))
+    src_path = os.path.abspath(args.src) if args.src else S.default_src()
+    info = S.make_image(src_path, os.path.abspath(args.patched))
     rom = open(args.patched, 'rb').read()
     results = {'image': os.path.basename(args.patched), 'crc16_xmodem': hex(info['crc']),
                'stub_bytes': info['length'], 'labels': {k: hex(v) for k, v in info['labels'].items()},
@@ -156,7 +157,7 @@ def main():
     check('C8_readback_scatter', c8 == exp, f'{ {k: hex(v) for k, v in c8.items()} }')
 
     # negative control: original image does not scatter 0xC8
-    orig = open(os.path.abspath(args.src), 'rb').read()
+    orig = open(src_path, 'rb').read()
     r0 = sim.Runner(orig, 0x80000, depth_limit=12, stubs=set())
     respond(r0, 0xC8, rx)
     check('C8_readback_absent_in_orig',
@@ -180,6 +181,61 @@ def main():
         check(tag, ok,
               f"gate={gate:#04x} buf={[hex(x) for x in frm[:3]]} tx={frm[3]} rx={frm[4]} "
               f"stub_calls={stub_calls} stop={r.ret_reason}")
+
+    # --- T5: integrated 0x0A6A30 r4=4 flow: B6 -> 0x0A8F10 -> EF ---
+    r = sim.fresh(stubs={0x0A8F58, 0x0A7F10})
+    respond(r, 0x40, [0x04, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66])
+    respond(r, 0xC2, [0x60, 0x60, 0x01, 0x05])
+    respond(r, 0xF1, [0] * 7 + [0x10] + [0] * 18)
+    for a, v in [(0x4561c, 1), (0x3f81c, 0x0A), (0x3f0eb, 4), (0x3f136, 1), (0x45667, 0)]:
+        sb(r, a, v)
+    r.cpu.r[4] = 4
+    r.m.all_writes.clear()
+    r.cpu.steps = 0
+    r.run(0x0A6A30, max_steps=20000, stop_pcs={0x0A6B64})
+    buf0_seq = [v for a, n, v, pc in r.m.all_writes if a == 0x4562c]
+    out = ef_frame(r)
+    check('integrated_B6_then_EF',
+          buf0_seq[:3] == [0xB6, 0xEA, 0xEF]
+          and out['buf'] == [0xEF, 0x03, 0x03, 0x02, 0x00, 0x18, 0x00]
+          and out['tx_len'] == 7 and out['rx_len'] == 0,
+          f"buf[0] write seq={[hex(x) for x in buf0_seq]} final={[hex(x) for x in out['buf']]} "
+          f"tx={out['tx_len']} rx={out['rx_len']}")
+
+    # --- T6: gate-false regressions vs stock image (non-stack RAM must match) ---
+    def _run_e7_state(image, rx40):
+        rr = sim.Runner(image, 0x80000, depth_limit=12, stubs={0x0A8F58, 0x0A7F10})
+        respond(rr, 0x40, [rx40, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66])
+        respond(rr, 0xC2, [0x60, 0x60, 0x01, 0x05])
+        respond(rr, 0xF1, [0] * 7 + [0x10] + [0] * 18)
+        for a, v in [(0x4561c, 1), (0x3f81c, 2), (0x3f0eb, 4), (0x3f136, 1)]:
+            sb(rr, a, v)
+        rr.run(0x0A8F10, max_steps=50000, stop_pcs={0x0A8F3A})
+        return rr
+
+    def _nonstack_diff(a, b):
+        ks = set(a.m.ram) | set(b.m.ram)
+        return sorted(k for k in ks if not (0x7E000 <= k < 0x7F100)
+                      and a.m.ram.get(k, 0) != b.m.ram.get(k, 0))
+
+    pa = _run_e7_state(rom, 0x02)
+    oa = _run_e7_state(orig, 0x02)
+    dd = _nonstack_diff(pa, oa)
+    check('regression_E7_fallback_matches_stock', not dd,
+          f'non-stack RAM diff addresses={[hex(x) for x in dd[:8]]} ({len(dd)})',
+          )
+
+    def _run_c2_state(image, gate):
+        rr = sim.Runner(image, 0x80000, depth_limit=12)
+        sb(rr, 0x3f7f5, gate)
+        rr.run(0x0A7180, max_steps=20000)
+        return rr
+
+    pc_ = _run_c2_state(rom, 0x02)
+    oc_ = _run_c2_state(orig, 0x02)
+    dd2 = _nonstack_diff(pc_, oc_)
+    check('regression_C2_fallback_matches_stock', not dd2,
+          f'non-stack RAM diff addresses={[hex(x) for x in dd2[:8]]} ({len(dd2)})')
 
     results['fails'] = fails
     open(args.json, 'w', encoding='utf-8').write(json.dumps(results, ensure_ascii=False, indent=2))

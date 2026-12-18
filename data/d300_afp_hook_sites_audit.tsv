@@ -1,0 +1,9 @@
+hook_target	after_call_pc	context	next_insns
+EF_hook(0x0A719A)	0x0a7042	dispatcher status bit8 -> E7 call	000a7042 call 0x000a719a ; 000a7044 add 0x1,r8 ; 000a7046 bandl 0x7,@r8 ; 000a7048 bra 0x000a70da
+EF_hook(0x0A719A)	0x0a8aee	scalar branch -> E7 call	000a8aee call:D @r12 ; 000a8af0 _ldi:8 0x0,r8 ; 000a8af2 ldi:20 0x187,r4 ; 000a8af6 call 0x000a8f58
+EF_hook(0x0A719A)	0x0a8b7a	scalar branch -> E7 call	000a8b7a call @r12 ; 000a8b7c ldi:20 0x187,r4 ; 000a8b80 call 0x000a8f58 ; 000a8b82 ldi:20 0xa7f10,r12
+EF_hook(0x0A719A)	0x0a8f36	0x0A8F10 F1-bit4 gate -> E7 call	000a8f36 call:D @r12 ; 000a8f38 _ldi:8 0x0,r8 ; 000a8f3a ldi:20 0x187,r4 ; 000a8f3e call 0x000a8f58
+EF_hook(0x0A719A)	0x0a919e	subroutine -> E7 call	000a919e call @r12 ; 000a91a0 ldi:20 0xa7f10,r12 ; 000a91a4 call @r12 ; 000a91a6 ldi:20 0x187,r4
+C2C8_hook(0x0A7180)	0x0a7070	dispatcher status bit2 -> C2 call	000a7070 add 0x1,r8 ; 000a7072 bandl 0xd,@r8 ; 000a7074 bra 0x000a70da ; 000a7076 mov r8,r0
+C2C8_hook(0x0A7180)	0x0a8a68	0x0A8A60 -> C2 call	000a8a68 ldi:20 0x187,r4 ; 000a8a6c call 0x000a8f58 ; 000a8a6e ldi:20 0xa7f10,r12 ; 000a8a72 call @r12
+C2C8_hook(0x0A7180)	0x0a8c4a	0x0A8C34 -> C2 call	000a8c4a ldi:20 0x187,r4 ; 000a8c4e call 0x000a8f58 ; 000a8c50 ldi:20 0xa7f10,r12 ; 000a8c54 call @r12
