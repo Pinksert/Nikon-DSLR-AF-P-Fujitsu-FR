@@ -42,7 +42,7 @@ NEW 0xbfc2275c-0xbfc229a8 n=216   OLD 0xbfc22700 n=182   4gram-dice=0.71 seq-rat
   + bfc2279c bset bit7,0x2d(s8)
 --- replace old[19:20] new[33:35]
   - bfc2273a lw v1,0x8(s1)
-  + bfc227b8 movr32 v0,r21
+  + bfc227b8 movr32 v0,s5
   + bfc227ba lw v1,0xc(v0)
 --- replace old[21:22] new[36:37]
   - bfc2273e lw v0,0xc(s1)
@@ -52,17 +52,17 @@ NEW 0xbfc2275c-0xbfc229a8 n=216   OLD 0xbfc22700 n=182   4gram-dice=0.71 seq-rat
   + bfc227fa addiu v0,18842
 --- replace old[61:62] new[76:78]
   - bfc227aa lw v1,0x10(s1)
-  + bfc2282a movr32 v0,r21
+  + bfc2282a movr32 v0,s5
   + bfc2282c lw v1,0x14(v0)
 --- replace old[88:89] new[104:105]
-  - bfc227fa movr32 v0,r21
-  + bfc2287c movr32 v0,r22
+  - bfc227fa movr32 v0,s5
+  + bfc2287c movr32 v0,s6
 --- replace old[113:114] new[129:130]
-  - bfc2283a movr32 a2,r21
-  + bfc228bc movr32 a2,r22
+  - bfc2283a movr32 a2,s5
+  + bfc228bc movr32 a2,s6
 --- replace old[156:157] new[172:173]
-  - bfc228ac movr32 v1,r21
-  + bfc2292e movr32 v1,r22
+  - bfc228ac movr32 v1,s5
+  + bfc2292e movr32 v1,s6
 --- insert old[169:169] new[185:203]
   + bfc22952 addiu a2,s0,45
   + bfc22956 mov32r s8,s0
@@ -74,7 +74,7 @@ NEW 0xbfc2275c-0xbfc229a8 n=216   OLD 0xbfc22700 n=182   4gram-dice=0.71 seq-rat
   + bfc22966 mov32r s8,v0
   + bfc22968 bext bit4,0x3(s8)
   + bfc2296a btnez 0xbfc22980
-  + bfc2296e movr32 v0,r21
+  + bfc2296e movr32 v0,s5
   + bfc22970 lw a1,0x18(v0)
   + bfc22972 mov32r s8,v1
   + bfc22974 bclr bit5,0x0(s8)
@@ -107,7 +107,7 @@ NEW 0xbfc25f94-0xbfc263d0 n=434   OLD 0xbfc25ee4 n=429   4gram-dice=0.94 seq-rat
   + bfc26378 mov32r s8,s1
   + bfc2637a btst bit3,0x2(s8)
   + bfc2637c btnez 0xbfc263c8
-  + bfc26380 movfp a2
+  + bfc26380 movfp s4
   + bfc26382 bset bit5,0xc(s8)
 --- insert old[429:429] new[433:434]
   + bfc263ce swfp a3,0x1f(s8)
@@ -126,10 +126,10 @@ NEW 0xbfc263d0-0xbfc26c44 n=802   OLD 0xbfc26318 n=747   4gram-dice=0.88 seq-rat
   + bfc265f8 addiu v0,19636
 --- replace old[216:217] new[217:219]
   - bfc26562 mov32r s8,a0
-  + bfc2661c movr32 v0,r13
+  + bfc2661c movr32 v0,t5
   + bfc2661e mov32r s8,v0
 --- insert old[253:253] new[255:272]
-  + bfc2667e movfp a2
+  + bfc2667e movfp s3
   + bfc26680 btst bit7,0x0(s8)
   + bfc26682 btnez 0xbfc266ae
   + bfc26686 addiu v0,s0,12
@@ -159,7 +159,7 @@ NEW 0xbfc263d0-0xbfc26c44 n=802   OLD 0xbfc26318 n=747   4gram-dice=0.88 seq-rat
   + bfc2673e b 0xbfc26744
   + bfc26742 li a3,0x0
   + bfc26744 li v1,0x0
-  + bfc26746 movr32 v0,r7
+  + bfc26746 movr32 v0,a3
   + bfc26748 zeb v0
   + bfc2674a cmpi v0,0x1
   + bfc2674c btnez 0xbfc26762
@@ -169,7 +169,7 @@ NEW 0xbfc263d0-0xbfc26c44 n=802   OLD 0xbfc26318 n=747   4gram-dice=0.88 seq-rat
   + bfc2675a btst bit5,0x0(s8)
   + bfc2675c btnez 0xbfc26762
   + bfc26760 li v1,0x1
-  + bfc26762 movr32 v0,r3
+  + bfc26762 movr32 v0,v1
   + bfc26764 zeb v0
   + bfc26766 cmpi v0,0x1
   + bfc26768 bteqz 0xbfc2677c
@@ -178,7 +178,7 @@ NEW 0xbfc263d0-0xbfc26c44 n=802   OLD 0xbfc26318 n=747   4gram-dice=0.88 seq-rat
   + bfc26774 mov32r s8,v0
   + bfc26776 btst bit4,0x0(s8)
   + bfc26778 btnez 0xbfc26788
-  + bfc2677c movfp a2
+  + bfc2677c movfp s5
   + bfc2677e bset bit1,0x0(s8)
   + bfc26780 li v0,0xcd
   + bfc26782 sb v0,0x4(s0)
@@ -207,8 +207,8 @@ NEW 0xbfc263d0-0xbfc26c44 n=802   OLD 0xbfc26318 n=747   4gram-dice=0.88 seq-rat
   - bfc268a6 mov32r s8,v1
   + bfc269fa mov32r s8,a3
 --- replace old[580:581] new[635:636]
-  - bfc26920 movr32 v0,r14
-  + bfc26a74 movr32 v0,r13
+  - bfc26920 movr32 v0,t6
+  + bfc26a74 movr32 v0,t5
 --- replace old[593:596] new[648:650]
   - bfc26942 lw v0,0x44(s1)
   - bfc26944 mov32r t6,v0
@@ -216,7 +216,7 @@ NEW 0xbfc263d0-0xbfc26c44 n=802   OLD 0xbfc26318 n=747   4gram-dice=0.88 seq-rat
   + bfc26a96 lw a0,0x44(s1)
   + bfc26a98 mov32r s8,a0
 --- replace old[639:640] new[693:694]
-  - bfc269c2 movfp a1
+  - bfc269c2 movfp t6
   + bfc26b14 mov32r s8,a0
 --- insert old[747:747] new[801:802]
   + bfc26c42 swfp a3,0x1f(s8)
@@ -227,7 +227,7 @@ NEW 0xbfc274e4-0xbfc276d4 n=179   OLD 0xbfc27390 n=153   4gram-dice=0.50 seq-rat
   - bfc27398 addiu a3,29008
   + bfc274ec addiu a3,32516
 --- insert old[7:7] new[7:8]
-  + bfc274f8 movr32 a0,r5
+  + bfc274f8 movr32 a0,a1
 --- replace old[49:50] new[50:51]
   - bfc2741a lw a0,0x14(a3)
   + bfc27570 lw s0,0x14(a3)
@@ -253,7 +253,7 @@ NEW 0xbfc274e4-0xbfc276d4 n=179   OLD 0xbfc27390 n=153   4gram-dice=0.50 seq-rat
   + bfc275b4 btst bit5,0x0(s8)
   + bfc275b6 btnez 0xbfc275bc
   + bfc275ba li a0,0x1
-  + bfc275bc movr32 v0,r4
+  + bfc275bc movr32 v0,a0
   + bfc275be zeb v0
   + bfc275c0 cmpi v0,0x1
   + bfc275c2 bteqz 0xbfc276c6
@@ -296,16 +296,16 @@ NEW 0xbfc274e4-0xbfc276d4 n=179   OLD 0xbfc27390 n=153   4gram-dice=0.50 seq-rat
   + bfc27640 lbu v0,0x0(v1)
 --- replace old[110:111] new[136:137]
   - bfc274bc mov32r s8,a0
-  + bfc2765c movfp a1
+  + bfc2765c movfp t5
 --- replace old[124:125] new[150:151]
   - bfc274e8 mov32r s8,a0
-  + bfc27688 movfp a1
+  + bfc27688 movfp t5
 --- replace old[130:131] new[156:157]
   - bfc274f8 mov32r s8,a0
-  + bfc27698 movfp a1
+  + bfc27698 movfp t5
 --- replace old[141:142] new[167:168]
   - bfc27516 mov32r s8,a0
-  + bfc276b6 movfp a1
+  + bfc276b6 movfp t5
 
 ==========================================================================================
 NEW 0xbfc2897c-0xbfc28a34 n=59   OLD 0xbfc287dc n=30   4gram-dice=0.36 seq-ratio=0.58 blocks=5
@@ -338,7 +338,7 @@ NEW 0xbfc2897c-0xbfc28a34 n=59   OLD 0xbfc287dc n=30   4gram-dice=0.36 seq-ratio
   + bfc289e4 btst bit5,0x0(s8)
   + bfc289e6 btnez 0xbfc289ec
   + bfc289ea li v1,0x1
-  + bfc289ec movr32 v0,r3
+  + bfc289ec movr32 v0,v1
   + bfc289ee zeb v0
   + bfc289f0 cmpi v0,0x1
   + bfc289f2 bteqz 0xbfc28a26
@@ -403,7 +403,7 @@ NEW 0xbfc28d10-0xbfc28fcc n=244   OLD 0xbfc28b18 n=213   4gram-dice=0.55 seq-rat
   + bfc28e20 btst bit5,0x0(s8)
   + bfc28e22 btnez 0xbfc28e28
   + bfc28e26 li a0,0x1
-  + bfc28e28 movr32 v0,r4
+  + bfc28e28 movr32 v0,a0
   + bfc28e2a zeb v0
   + bfc28e2c cmpi v0,0x1
   + bfc28e2e bteqz 0xbfc28f26
@@ -419,7 +419,7 @@ NEW 0xbfc28d10-0xbfc28fcc n=244   OLD 0xbfc28b18 n=213   4gram-dice=0.55 seq-rat
 --- replace old[117:119] new[147:150]
   - bfc28c66 lw s0,0x18(a3)
   - bfc28c68 lw v1,0x1c(a3)
-  + bfc28eb8 movr32 v0,r7
+  + bfc28eb8 movr32 v0,a3
   + bfc28eba lw a3,0x18(a3)
   + bfc28ebc lw v1,0x1c(v0)
 --- replace old[122:123] new[153:154]
@@ -456,7 +456,7 @@ NEW 0xbfc28d10-0xbfc28fcc n=244   OLD 0xbfc28b18 n=213   4gram-dice=0.55 seq-rat
   + bfc28fa0 addiu v0,21407
 
 ==========================================================================================
-NEW 0xbfc29340-0xbfc29654 n=280   OLD 0xbfc290ec n=254   4gram-dice=0.47 seq-ratio=0.81 blocks=35
+NEW 0xbfc29340-0xbfc29654 n=280   OLD 0xbfc290ec n=254   4gram-dice=0.46 seq-ratio=0.81 blocks=36
 --- replace old[2:5] new[2:5]
   - bfc290f4 addiu a3,29472
   - bfc290f8 lw a1,0x0(a3)
@@ -501,9 +501,12 @@ NEW 0xbfc29340-0xbfc29654 n=280   OLD 0xbfc290ec n=254   4gram-dice=0.47 seq-rat
 --- replace old[73:74] new[74:75]
   - bfc291b4 addiu v0,18756
   + bfc2940a addiu v0,18764
+--- replace old[77:78] new[78:79]
+  - bfc291c0 movfp s4
+  + bfc29416 movfp s5
 --- replace old[80:81] new[81:82]
-  - bfc291c8 movr32 v0,r20
-  + bfc2941e movr32 v0,r21
+  - bfc291c8 movr32 v0,s4
+  + bfc2941e movr32 v0,s5
 --- replace old[83:84] new[84:85]
   - bfc291d0 mov32r s8,a1
   + bfc29426 mov32r s8,s0
@@ -531,13 +534,13 @@ NEW 0xbfc29340-0xbfc29654 n=280   OLD 0xbfc290ec n=254   4gram-dice=0.47 seq-rat
   + bfc294bc lbu v1,0x3(a1)
 --- replace old[137:138] new[139:140]
   - bfc2926c mov32r s8,a2
-  + bfc294c4 movfp a2
+  + bfc294c4 movfp s4
 --- replace old[140:141] new[142:143]
   - bfc29274 mov32r s8,s0
   + bfc294cc mov32r s8,a1
 --- replace old[145:146] new[147:148]
   - bfc29282 mov32r s8,a2
-  + bfc294da movfp a2
+  + bfc294da movfp s4
 --- replace old[154:156] new[156:157]
   - bfc2929a addiu v0,a0,2
   - bfc2929c mov32r t5,v0
@@ -569,7 +572,7 @@ NEW 0xbfc29340-0xbfc29654 n=280   OLD 0xbfc290ec n=254   4gram-dice=0.47 seq-rat
   + bfc2956a btst bit5,0x0(s8)
   + bfc2956c btnez 0xbfc29572
   + bfc29570 li s0,0x1
-  + bfc29572 movr32 v0,r16
+  + bfc29572 movr32 v0,s0
   + bfc29574 zeb v0
   + bfc29576 cmpi v0,0x1
   + bfc29578 bteqz 0xbfc2943e
@@ -578,18 +581,18 @@ NEW 0xbfc29340-0xbfc29654 n=280   OLD 0xbfc290ec n=254   4gram-dice=0.47 seq-rat
   + bfc2959a addiu v0,21189
 --- replace old[201:202] new[226:227]
   - bfc29320 mov32r s8,a2
-  + bfc295be movfp a2
+  + bfc295be movfp s4
 --- replace old[205:206] new[230:231]
   - bfc2932c addiu v0,21395
   + bfc295ca addiu v0,21407
 --- replace old[209:211] new[234:237]
   - bfc29338 addiu v0,a2,1
   - bfc2933a mov32r s8,a2
-  + bfc295d6 movr32 v0,r20
+  + bfc295d6 movr32 v0,s4
   + bfc295d8 li v0,0x1
-  + bfc295da movfp a2
+  + bfc295da movfp s4
 --- replace old[238:240] new[264:265]
-  - bfc2938a movr32 v0,r13
+  - bfc2938a movr32 v0,t5
   - bfc2938c mov32r s8,v0
   + bfc2962a mov32r s8,a1
 --- insert old[254:254] new[279:280]
@@ -608,24 +611,24 @@ NEW 0xbfc2a848-0xbfc2b8a8 n=1596   OLD 0xbfc2a5a8 n=1539   4gram-dice=0.77 seq-r
   + bfc2a854 lw s0,0x0(s1)
   + bfc2a856 lw v0,0x4(s1)
 --- replace old[13:15] new[12:13]
-  - bfc2a5ca movr32 v0,r22
+  - bfc2a5ca movr32 v0,s6
   - bfc2a5cc lw v1,0x8(v0)
   + bfc2a868 lw v1,0x8(s1)
 --- replace old[16:17] new[14:15]
   - bfc2a5d0 lw v0,0xc(v0)
   + bfc2a86c lw v0,0xc(s1)
 --- replace old[28:30] new[26:27]
-  - bfc2a5ee movr32 v0,r22
+  - bfc2a5ee movr32 v0,s6
   - bfc2a5f0 lw v1,0x10(v0)
   + bfc2a88a lw v1,0x10(s1)
 --- replace old[62:66] new[59:79]
-  - bfc2a646 movr32 v0,r22
+  - bfc2a646 movr32 v0,s6
   - bfc2a648 lw s1,0x14(v0)
   - bfc2a64a addiu a3,s1,8
   - bfc2a64e mov32r s8,s1
   + bfc2a8e0 lw v0,0x14(s1)
   + bfc2a8e2 mov32r s2,v0
-  + bfc2a8e4 movfp a2
+  + bfc2a8e4 movfp s4
   + bfc2a8e6 btst bit7,0x0(s8)
   + bfc2a8e8 btnez 0xbfc2a908
   + bfc2a8ec mov32r s8,v0
@@ -650,10 +653,10 @@ NEW 0xbfc2a848-0xbfc2b8a8 n=1596   OLD 0xbfc2a5a8 n=1539   4gram-dice=0.77 seq-r
   + bfc2a92a swsp v0,0x20(sp)
 --- replace old[79:80] new[92:94]
   - bfc2a672 lbu v0,0xf(s1)
-  + bfc2a934 movr32 v0,r21
+  + bfc2a934 movr32 v0,s5
   + bfc2a936 lbu v0,0xf(v0)
 --- replace old[127:129] new[141:142]
-  - bfc2a6f2 movr32 v0,r22
+  - bfc2a6f2 movr32 v0,s6
   - bfc2a6f4 lw v1,0x1c(v0)
   + bfc2a9b6 lw v1,0x20(s1)
 --- replace old[130:131] new[143:144]
@@ -664,36 +667,36 @@ NEW 0xbfc2a848-0xbfc2b8a8 n=1596   OLD 0xbfc2a5a8 n=1539   4gram-dice=0.77 seq-r
   + bfc2a9be lw v0,0x28(s1)
 --- replace old[148:149] new[161:163]
   - bfc2a724 lbu v0,0xb(s1)
-  + bfc2a9e6 movr32 v0,r21
+  + bfc2a9e6 movr32 v0,s5
   + bfc2a9e8 lbu v0,0xb(v0)
 --- replace old[154:156] new[168:169]
-  - bfc2a734 movr32 v0,r22
+  - bfc2a734 movr32 v0,s6
   - bfc2a736 lw a1,0x28(v0)
   + bfc2a9f8 lw a1,0x2c(s1)
 --- replace old[189:191] new[202:203]
-  - bfc2a790 movr32 v0,r22
+  - bfc2a790 movr32 v0,s6
   - bfc2a792 lw v1,0x2c(v0)
   + bfc2aa52 lw v1,0x30(s1)
 --- replace old[192:193] new[204:205]
   - bfc2a796 lw v0,0x30(v0)
   + bfc2aa56 lw v0,0x34(s1)
 --- replace old[347:351] new[359:362]
-  - bfc2a930 movr32 v0,r22
+  - bfc2a930 movr32 v0,s6
   - bfc2a932 lw a2,0x34(v0)
   - bfc2a934 addiu a3,a2,1
   - bfc2a936 mov32r s8,a2
-  + bfc2abf0 movr32 a3,r18
+  + bfc2abf0 movr32 a3,s2
   + bfc2abf2 li a3,0x1
-  + bfc2abf4 movfp a2
+  + bfc2abf4 movfp s2
 --- replace old[364:366] new[375:376]
-  - bfc2a95a movr32 v0,r22
+  - bfc2a95a movr32 v0,s6
   - bfc2a95c lw v0,0x38(v0)
   + bfc2ac18 lw v0,0x38(s1)
 --- replace old[397:398] new[407:408]
   - bfc2a9b2 addiu v0,21253
   + bfc2ac6e addiu v0,21265
 --- replace old[410:414] new[420:424]
-  - bfc2a9d6 movr32 v0,r22
+  - bfc2a9d6 movr32 v0,s6
   - bfc2a9d8 lw a2,0x3c(v0)
   - bfc2a9da swsp a2,0x1c(sp)
   - bfc2a9dc li a2,0x4d
@@ -702,15 +705,15 @@ NEW 0xbfc2a848-0xbfc2b8a8 n=1596   OLD 0xbfc2a5a8 n=1539   4gram-dice=0.77 seq-r
   + bfc2ac96 li v0,0x4d
   + bfc2ac98 mov32r s2,v0
 --- replace old[429:431] new[439:441]
-  - bfc2aa06 movr32 v1,r20
+  - bfc2aa06 movr32 v1,s4
   - bfc2aa08 li v1,0x5
-  + bfc2acc2 movr32 a3,r20
+  + bfc2acc2 movr32 a3,s4
   + bfc2acc4 li a3,0x5
 --- replace old[435:436] new[445:446]
   - bfc2aa14 lbu v0,0x0(v1)
   + bfc2acd0 lbu v0,0x0(a3)
 --- replace old[447:451] new[457:460]
-  - bfc2aa34 movr32 v0,r22
+  - bfc2aa34 movr32 v0,s6
   - bfc2aa36 lw a3,0x40(v0)
   - bfc2aa38 swsp a3,0x14(sp)
   - bfc2aa3a li a3,0x1
@@ -733,7 +736,7 @@ NEW 0xbfc2a848-0xbfc2b8a8 n=1596   OLD 0xbfc2a5a8 n=1539   4gram-dice=0.77 seq-r
   + bfc2ad32 b 0xbfc2ad38
   + bfc2ad36 li a2,0x0
   + bfc2ad38 li a3,0x0
-  + bfc2ad3a movr32 v0,r6
+  + bfc2ad3a movr32 v0,a2
   + bfc2ad3c zeb v0
   + bfc2ad3e cmpi v0,0x1
   + bfc2ad40 btnez 0xbfc2ad56
@@ -743,7 +746,7 @@ NEW 0xbfc2a848-0xbfc2b8a8 n=1596   OLD 0xbfc2a5a8 n=1539   4gram-dice=0.77 seq-r
   + bfc2ad4e btst bit5,0x0(s8)
   + bfc2ad50 btnez 0xbfc2ad56
   + bfc2ad54 li a3,0x1
-  + bfc2ad56 movr32 v0,r7
+  + bfc2ad56 movr32 v0,a3
   + bfc2ad58 zeb v0
   + bfc2ad5a cmpi v0,0x1
   + bfc2ad5c btnez 0xbfc2ad72
@@ -764,17 +767,17 @@ NEW 0xbfc2a848-0xbfc2b8a8 n=1596   OLD 0xbfc2a5a8 n=1539   4gram-dice=0.77 seq-r
   - bfc2aad2 mov32r s8,a1
   + bfc2adea mov32r s8,a3
 --- replace old[528:530] new[571:572]
-  - bfc2aaf6 movr32 v0,r22
+  - bfc2aaf6 movr32 v0,s6
   - bfc2aaf8 lw v0,0x44(v0)
   + bfc2ae0e lw v0,0x44(s1)
 --- replace old[542:544] new[584:585]
-  - bfc2ab16 movr32 v0,r22
+  - bfc2ab16 movr32 v0,s6
   - bfc2ab18 lw v0,0x48(v0)
   + bfc2ae2c lw v0,0x48(s1)
 --- replace old[545:547] new[586:588]
-  - bfc2ab1c movr32 a0,r20
+  - bfc2ab1c movr32 a0,s4
   - bfc2ab1e li a0,0x8
-  + bfc2ae30 movr32 a2,r20
+  + bfc2ae30 movr32 a2,s4
   + bfc2ae32 li a2,0x8
 --- replace old[564:566] new[605:608]
   - bfc2ab4c lui v0,0xffff
@@ -788,25 +791,25 @@ NEW 0xbfc2a848-0xbfc2b8a8 n=1596   OLD 0xbfc2a5a8 n=1539   4gram-dice=0.77 seq-r
   + bfc2ae82 bteqz 0xbfc2ad60
 --- replace old[580:581] new[625:626]
   - bfc2ab7c mov32r s8,s1
-  + bfc2ae96 movfp a2
+  + bfc2ae96 movfp s5
 --- replace old[583:584] new[628:630]
   - bfc2ab84 lbu v0,0x0(s1)
-  + bfc2ae9e movr32 v0,r21
+  + bfc2ae9e movr32 v0,s5
   + bfc2aea0 lbu v0,0x0(v0)
 --- replace old[605:606] new[651:653]
   - bfc2abba lbu v0,0x8(s1)
-  + bfc2aed6 movr32 v0,r21
+  + bfc2aed6 movr32 v0,s5
   + bfc2aed8 lbu v0,0x8(v0)
 --- replace old[614:616] new[661:662]
-  - bfc2abd0 movr32 v0,r22
+  - bfc2abd0 movr32 v0,s6
   - bfc2abd2 lw v0,0x4c(v0)
   + bfc2aeee lw v0,0x50(s1)
 --- replace old[627:628] new[673:675]
   - bfc2abf4 lbu v0,0x8(s1)
-  + bfc2af10 movr32 v0,r21
+  + bfc2af10 movr32 v0,s5
   + bfc2af12 lbu v0,0x8(v0)
 --- replace old[651:653] new[698:699]
-  - bfc2ac2e movr32 v0,r22
+  - bfc2ac2e movr32 v0,s6
   - bfc2ac30 lw v0,0x50(v0)
   + bfc2af4c lw v0,0x54(s1)
 --- replace old[695:696] new[741:742]
@@ -827,50 +830,50 @@ NEW 0xbfc2a848-0xbfc2b8a8 n=1596   OLD 0xbfc2a5a8 n=1539   4gram-dice=0.77 seq-r
 --- replace old[927:929] new[973:976]
   - bfc2af1c lbu v1,0x1(s1)
   - bfc2af1e lbu v0,0x0(s1)
-  + bfc2b238 movr32 v0,r21
+  + bfc2b238 movr32 v0,s5
   + bfc2b23a lbu v1,0x1(v0)
   + bfc2b23c lbu v0,0x0(v0)
 --- replace old[941:942] new[988:990]
   - bfc2af3e lbu v1,0xe(s1)
-  + bfc2b25c movr32 v1,r21
+  + bfc2b25c movr32 v1,s5
   + bfc2b25e lbu v1,0xe(v1)
 --- replace old[954:955] new[1002:1004]
   - bfc2af64 lbu v1,0x13(s1)
-  + bfc2b284 movr32 v1,r21
+  + bfc2b284 movr32 v1,s5
   + bfc2b286 lbu v1,0x13(v1)
 --- replace old[962:963] new[1011:1012]
   - bfc2af78 mov32r s8,s1
-  + bfc2b29a movfp a2
+  + bfc2b29a movfp s5
 --- replace old[970:971] new[1019:1021]
   - bfc2af8e lbu v1,0x12(s1)
-  + bfc2b2b0 movr32 v1,r21
+  + bfc2b2b0 movr32 v1,s5
   + bfc2b2b2 lbu v1,0x12(v1)
 --- replace old[974:975] new[1024:1026]
   - bfc2af98 lbu v0,0x0(a2)
-  + bfc2b2bc movr32 v0,r18
+  + bfc2b2bc movr32 v0,s2
   + bfc2b2be lbu v0,0x0(v0)
 --- replace old[988:989] new[1039:1040]
   - bfc2afba mov32r s8,s1
-  + bfc2b2e0 movfp a2
+  + bfc2b2e0 movfp s5
 --- replace old[1002:1004] new[1053:1056]
   - bfc2afdc addiu v0,s1,20
   - bfc2afe0 mov32r s8,s1
-  + bfc2b302 movr32 v0,r21
+  + bfc2b302 movr32 v0,s5
   + bfc2b304 li v0,0x14
-  + bfc2b306 movfp a2
+  + bfc2b306 movfp s5
 --- replace old[1049:1050] new[1101:1102]
   - bfc2b05e addiu v0,21264
   + bfc2b384 addiu v0,21276
 --- replace old[1059:1061] new[1111:1112]
-  - bfc2b07a movr32 v0,r22
+  - bfc2b07a movr32 v0,s6
   - bfc2b07c lw a2,0x54(v0)
   + bfc2b3a0 lw a2,0x58(s1)
 --- replace old[1091:1092] new[1142:1144]
-  - bfc2b0ce movfp a2
+  - bfc2b0ce movfp s2
   + bfc2b3f2 lwsp v0,0x20(sp)
   + bfc2b3f4 mov32r s8,v0
 --- replace old[1094:1100] new[1146:1149]
-  - bfc2b0d6 movr32 v0,r22
+  - bfc2b0d6 movr32 v0,s6
   - bfc2b0d8 lw v1,0x58(v0)
   - bfc2b0da swsp v1,0x30(sp)
   - bfc2b0dc li v1,0x12
@@ -897,41 +900,41 @@ NEW 0xbfc2a848-0xbfc2b8a8 n=1596   OLD 0xbfc2a5a8 n=1539   4gram-dice=0.77 seq-r
   - bfc2b136 lbu v0,0x0(v1)
   + bfc2b454 lbu v0,0x0(a3)
 --- replace old[1142:1144] new[1188:1189]
-  - bfc2b154 movr32 v0,r22
+  - bfc2b154 movr32 v0,s6
   - bfc2b156 lw v0,0x5c(v0)
   + bfc2b472 lw v0,0x60(s1)
 --- replace old[1145:1146] new[1190:1192]
-  - bfc2b15a movfp a2
+  - bfc2b15a movfp s2
   + bfc2b476 lwsp v0,0x20(sp)
   + bfc2b478 mov32r s8,v0
 --- insert old[1150:1150] new[1196:1197]
   + bfc2b486 lwsp v0,0x34(sp)
 --- replace old[1155:1157] new[1202:1203]
-  - bfc2b176 movr32 v0,r22
+  - bfc2b176 movr32 v0,s6
   - bfc2b178 lw v1,0x60(v0)
   + bfc2b496 lw v1,0x64(s1)
 --- replace old[1163:1164] new[1209:1211]
   - bfc2b188 lbu v0,0xc(s1)
-  + bfc2b4a6 movr32 v0,r21
+  + bfc2b4a6 movr32 v0,s5
   + bfc2b4a8 lbu v0,0xc(v0)
 --- replace old[1195:1197] new[1242:1244]
-  - bfc2b1da movr32 v1,r20
+  - bfc2b1da movr32 v1,s4
   - bfc2b1dc li v1,0x5
-  + bfc2b4fa movr32 a3,r20
+  + bfc2b4fa movr32 a3,s4
   + bfc2b4fc li a3,0x5
 --- replace old[1199:1200] new[1246:1247]
   - bfc2b1e4 mov32r s8,v1
   + bfc2b504 mov32r s8,a3
 --- replace old[1212:1213] new[1259:1260]
   - bfc2b206 mov32r s8,s1
-  + bfc2b526 movfp a2
+  + bfc2b526 movfp s5
 --- replace old[1241:1243] new[1288:1289]
-  - bfc2b256 movr32 v0,r22
+  - bfc2b256 movr32 v0,s6
   - bfc2b258 lw a0,0x64(v0)
   + bfc2b576 lw a0,0x68(s1)
 --- replace old[1249:1250] new[1295:1297]
   - bfc2b26a lbu v0,0xc(s1)
-  + bfc2b588 movr32 v0,r21
+  + bfc2b588 movr32 v0,s5
   + bfc2b58a lbu v0,0xc(v0)
 --- replace old[1253:1254] new[1300:1301]
   - bfc2b276 addiu v0,18754
@@ -939,43 +942,43 @@ NEW 0xbfc2a848-0xbfc2b8a8 n=1596   OLD 0xbfc2a5a8 n=1539   4gram-dice=0.77 seq-r
 --- replace old[1291:1293] new[1338:1342]
   - bfc2b2de addiu v1,s1,12
   - bfc2b2e2 lbu v0,0xc(s1)
-  + bfc2b5fe movr32 v1,r21
+  + bfc2b5fe movr32 v1,s5
   + bfc2b600 li v1,0xc
-  + bfc2b602 movr32 v0,r21
+  + bfc2b602 movr32 v0,s5
   + bfc2b604 lbu v0,0xc(v0)
 --- replace old[1310:1312] new[1359:1363]
   - bfc2b312 addiu v1,s1,12
   - bfc2b316 lbu v0,0xc(s1)
-  + bfc2b634 movr32 v1,r21
+  + bfc2b634 movr32 v1,s5
   + bfc2b636 li v1,0xc
-  + bfc2b638 movr32 v0,r21
+  + bfc2b638 movr32 v0,s5
   + bfc2b63a lbu v0,0xc(v0)
 --- replace old[1360:1361] new[1411:1413]
   - bfc2b39c lbu v0,0xb(s1)
-  + bfc2b6c0 movr32 v0,r21
+  + bfc2b6c0 movr32 v0,s5
   + bfc2b6c2 lbu v0,0xb(v0)
 --- replace old[1372:1373] new[1424:1426]
   - bfc2b3be lbu v0,0xb(s1)
-  + bfc2b6e4 movr32 v0,r21
+  + bfc2b6e4 movr32 v0,s5
   + bfc2b6e6 lbu v0,0xb(v0)
 --- replace old[1380:1381] new[1433:1435]
   - bfc2b3d2 lbu v0,0xb(s1)
-  + bfc2b6fa movr32 v0,r21
+  + bfc2b6fa movr32 v0,s5
   + bfc2b6fc lbu v0,0xb(v0)
 --- replace old[1385:1386] new[1439:1441]
   - bfc2b3de lbu v0,0xb(s1)
-  + bfc2b708 movr32 v0,r21
+  + bfc2b708 movr32 v0,s5
   + bfc2b70a lbu v0,0xb(v0)
 --- replace old[1419:1420] new[1474:1475]
   - bfc2b43c addiu v0,21395
   + bfc2b768 addiu v0,21407
 --- replace old[1458:1459] new[1513:1515]
   - bfc2b4a4 lbu v0,0x0(s1)
-  + bfc2b7d0 movr32 v0,r21
+  + bfc2b7d0 movr32 v0,s5
   + bfc2b7d2 lbu v0,0x0(v0)
 --- replace old[1465:1466] new[1521:1522]
   - bfc2b4b6 mov32r s8,s1
-  + bfc2b7e4 movfp a2
+  + bfc2b7e4 movfp s5
 --- insert old[1539:1539] new[1595:1596]
   + bfc2b8a6 swfp a3,0x1f(s8)
 
@@ -1221,7 +1224,7 @@ NEW 0xbfc3a538-0xbfc3a56c n=16   OLD 0xbfc39638 n=12   4gram-dice=0.09 seq-ratio
   + bfc3a55e mov32r s8,a2
 
 ==========================================================================================
-NEW 0xbfc3c980-0xbfc3cf14 n=589   OLD 0xbfc3c418 n=545   4gram-dice=0.75 seq-ratio=0.89 blocks=30
+NEW 0xbfc3c980-0xbfc3cf14 n=589   OLD 0xbfc3c418 n=545   4gram-dice=0.74 seq-ratio=0.89 blocks=32
 --- replace old[2:3] new[2:3]
   - bfc3c420 addiu v0,-31148
   + bfc3c988 addiu v0,-27616
@@ -1307,14 +1310,20 @@ NEW 0xbfc3c980-0xbfc3cf14 n=589   OLD 0xbfc3c418 n=545   4gram-dice=0.75 seq-rat
 --- replace old[424:425] new[428:429]
   - bfc3c818 lbu a3,0x0(a1)
   + bfc3cd88 lbu a3,0x0(s1)
+--- replace old[438:439] new[442:443]
+  - bfc3c83a movfp s4
+  + bfc3cdaa movfp s5
 --- replace old[441:442] new[445:447]
   - bfc3c842 lw s0,0x3c(v0)
   + bfc3cdb2 lw v0,0x3c(v0)
   + bfc3cdb4 mov32r s4,v0
 --- replace old[444:445] new[449:451]
   - bfc3c848 lbu a3,0x0(s0)
-  + bfc3cdba movr32 a3,r20
+  + bfc3cdba movr32 a3,s4
   + bfc3cdbc lbu a3,0x0(a3)
+--- replace old[458:459] new[464:465]
+  - bfc3c86a movfp s4
+  + bfc3cdde movfp s5
 --- replace old[461:463] new[467:470]
   - bfc3c872 lw s1,0x40(v0)
   - bfc3c874 lbu v0,0x0(a1)
@@ -1323,7 +1332,7 @@ NEW 0xbfc3c980-0xbfc3cf14 n=589   OLD 0xbfc3c418 n=545   4gram-dice=0.75 seq-rat
   + bfc3cdea lbu v0,0x0(s1)
 --- replace old[465:466] new[472:474]
   - bfc3c87a lbu v0,0x0(s0)
-  + bfc3cdf0 movr32 v0,r20
+  + bfc3cdf0 movr32 v0,s4
   + bfc3cdf2 lbu v0,0x0(v0)
 --- replace old[473:475] new[481:508]
   - bfc3c88e addiu a1,v1,28
@@ -1424,17 +1433,17 @@ NEW 0xbfc3cf8c-0xbfc3d370 n=359   OLD 0xbfc3c9c4 n=326   4gram-dice=0.62 seq-rat
   + bfc3d0d4 lbu v0,0x1(v0)
 --- replace old[117:118] new[118:119]
   - bfc3cb16 mov32r s8,v1
-  + bfc3d0e0 movfp a1
+  + bfc3d0e0 movfp t6
 --- replace old[122:123] new[123:125]
   - bfc3cb24 li v1,0x0
   + bfc3d0ee li v0,0x0
   + bfc3d0f0 mov32r t6,v0
 --- replace old[126:128] new[128:131]
   - bfc3cb32 li v1,0x1
-  - bfc3cb34 movr32 v0,r3
+  - bfc3cb34 movr32 v0,v1
   + bfc3d0fe li v0,0x1
   + bfc3d100 mov32r t6,v0
-  + bfc3d102 movr32 v0,r14
+  + bfc3d102 movr32 v0,t6
 --- replace old[131:132] new[134:135]
   - bfc3cb3e lbu v0,0x10(s1)
   + bfc3d10c lbu v0,0x10(v1)
@@ -1481,11 +1490,11 @@ NEW 0xbfc3cf8c-0xbfc3d370 n=359   OLD 0xbfc3c9c4 n=326   4gram-dice=0.62 seq-rat
   + bfc3d26a btnez 0xbfc3d272
   + bfc3d26e li v0,0x1
   + bfc3d270 mov32r t6,v0
-  + bfc3d272 movr32 v0,r14
+  + bfc3d272 movr32 v0,t6
   + bfc3d274 zeb v0
   + bfc3d276 cmpi v0,0x1
   + bfc3d278 bteqz 0xbfc3d29c
-  + bfc3d27c movfp a2
+  + bfc3d27c movfp s4
   + bfc3d27e bext bit5,0x3(s8)
   + bfc3d280 btnez 0xbfc3d29c
 --- replace old[239:240] new[272:273]
@@ -1538,7 +1547,7 @@ NEW 0xbfc3d45c-0xbfc3d604 n=149   OLD 0xbfc3ce38 n=125   4gram-dice=0.76 seq-rat
   + bfc3d5da btst bit5,0x0(s8)
   + bfc3d5dc btnez 0xbfc3d5e2
   + bfc3d5e0 li a0,0x1
-  + bfc3d5e2 movr32 v0,r4
+  + bfc3d5e2 movr32 v0,a0
   + bfc3d5e4 zeb v0
   + bfc3d5e6 cmpi v0,0x1
   + bfc3d5e8 bteqz 0xbfc3d5f8
@@ -1561,7 +1570,7 @@ NEW 0xbfc4727c-0xbfc474b0 n=233   OLD 0xbfc46c10 n=191   4gram-dice=0.55 seq-rat
   + bfc47300 addiu v1,a2,1
   + bfc47302 mov32r s6,v1
 --- replace old[96:97] new[101:110]
-  - bfc46ce0 movr32 v1,r2
+  - bfc46ce0 movr32 v1,v0
   + bfc47356 mov32r s4,v0
   + bfc47358 lwsp a0,0x0(sp)
   + bfc4735a li a0,0x16
@@ -1593,15 +1602,15 @@ NEW 0xbfc4727c-0xbfc474b0 n=233   OLD 0xbfc46c10 n=191   4gram-dice=0.55 seq-rat
   - bfc46d16 sb v0,0x0(v1)
   - bfc46d18 lui v0,0xffff
   - bfc46d1c lbu v0,0x4910(v0)
-  - bfc46d20 movr32 v1,r21
+  - bfc46d20 movr32 v1,s5
   - bfc46d22 sb v0,0x0(v1)
   - bfc46d24 lui v0,0xffff
   - bfc46d28 lbu v0,0x4911(v0)
   - bfc46d2c sb v0,0x0(s1)
   - bfc46d2e lui v0,0xffff
   - bfc46d32 lbu v0,0x4912(v0)
-  - bfc46d36 movr32 v1,r18
-  + bfc47386 movr32 v1,r20
+  - bfc46d36 movr32 v1,s2
+  + bfc47386 movr32 v1,s4
 --- insert old[135:135] new[129:132]
   + bfc4739c sb v0,0x0(s1)
   + bfc4739e lui v0,0xffff
@@ -1612,31 +1621,31 @@ NEW 0xbfc4727c-0xbfc474b0 n=233   OLD 0xbfc46c10 n=191   4gram-dice=0.55 seq-rat
   + bfc473b0 sb v0,0x0(s0)
   + bfc473b2 lui v0,0xffff
   + bfc473b6 lbu v0,0x4914(v0)
-  + bfc473ba movr32 v1,r14
+  + bfc473ba movr32 v1,t6
   + bfc473bc sb v0,0x0(v1)
 --- replace old[140:145] new[144:145]
   - bfc46d5c sb v0,0x0(v1)
-  - bfc46d5e movr32 v1,r21
+  - bfc46d5e movr32 v1,s5
   - bfc46d60 sb v0,0x0(v1)
   - bfc46d62 sb v0,0x0(s1)
-  - bfc46d64 movr32 v1,r18
-  + bfc473cc movr32 v1,r20
+  - bfc46d64 movr32 v1,s2
+  + bfc473cc movr32 v1,s4
 --- insert old[147:147] new[147:148]
   + bfc473d2 sb v0,0x0(s1)
 --- insert old[148:148] new[149:152]
   + bfc473d6 sb v0,0x0(s0)
-  + bfc473d8 movr32 v1,r14
+  + bfc473d8 movr32 v1,t6
   + bfc473da sb v0,0x0(v1)
 --- replace old[149:150] new[153:155]
   - bfc46d6e mov32r s8,s0
-  + bfc473de movr32 v0,r22
+  + bfc473de movr32 v0,s6
   + bfc473e0 mov32r s8,v0
 --- insert old[153:153] new[158:160]
   + bfc473ea b 0xbfc473f0
   + bfc473ee li v0,0x0
 --- replace old[154:155] new[161:163]
   - bfc46d7a mov32r s8,s0
-  + bfc473f2 movr32 v0,r22
+  + bfc473f2 movr32 v0,s6
   + bfc473f4 mov32r s8,v0
 --- insert old[173:173] new[181:215]
   + bfc47426 lbu v1,0x1b(a2)
@@ -1653,7 +1662,7 @@ NEW 0xbfc4727c-0xbfc474b0 n=233   OLD 0xbfc46c10 n=191   4gram-dice=0.55 seq-rat
   + bfc47444 b 0xbfc4744a
   + bfc47448 li v1,0x0
   + bfc4744a li a2,0x0
-  + bfc4744c movr32 v0,r3
+  + bfc4744c movr32 v0,v1
   + bfc4744e zeb v0
   + bfc47450 cmpi v0,0x1
   + bfc47452 btnez 0xbfc47468
@@ -1665,7 +1674,7 @@ NEW 0xbfc4727c-0xbfc474b0 n=233   OLD 0xbfc46c10 n=191   4gram-dice=0.55 seq-rat
   + bfc47466 li a2,0x1
   + bfc47468 lwsp v1,0x0(sp)
   + bfc4746a li v1,0x20
-  + bfc4746c movr32 v0,r6
+  + bfc4746c movr32 v0,a2
   + bfc4746e zeb v0
   + bfc47470 cmpi v0,0x1
   + bfc47472 mov32r s8,v1
@@ -1752,8 +1761,8 @@ NEW 0xbfc50ffc-0xbfc5115c n=118   OLD 0xbfc508a4 n=97   4gram-dice=0.57 seq-rati
   + bfc510f8 lui v1,0xffff
   + bfc510fc sb v0,0x5529(v1)
 --- replace old[85:86] new[96:97]
-  - bfc5099e movr32 s0,r6
-  + bfc5111e movr32 a0,r6
+  - bfc5099e movr32 s0,a2
+  + bfc5111e movr32 a0,a2
 --- replace old[94:95] new[105:106]
   - bfc509b4 mov32r s8,s0
   + bfc51134 mov32r s8,a0
@@ -1807,7 +1816,7 @@ NEW 0xbfc5115c-0xbfc51238 n=83   OLD 0xbfc509bc n=58   4gram-dice=0.10 seq-ratio
   + bfc511b0 addiu v0,18750
   + bfc511b4 mov32r s8,v0
   + bfc511b6 btst bit5,0x0(s8)
-  + bfc511b8 movfp a2
+  + bfc511b8 movfp s2
 --- replace old[18:21] new[34:54]
   - bfc509f2 lw v1,0x8(a2)
   - bfc509f4 lw a1,0xc(a2)
@@ -1824,14 +1833,14 @@ NEW 0xbfc5115c-0xbfc51238 n=83   OLD 0xbfc509bc n=58   4gram-dice=0.10 seq-ratio
   + bfc511d6 nop
   + bfc511d8 cmpi v0,0x1
   + bfc511da btnez 0xbfc511e6
-  + bfc511de movfp a2
+  + bfc511de movfp s2
   + bfc511e0 bset bit0,0x0(s8)
   + bfc511e2 b 0xbfc511ea
-  + bfc511e6 movfp a2
+  + bfc511e6 movfp s2
   + bfc511e8 bclr bit0,0x0(s8)
   + bfc511ea lw a2,0xc(s0)
   + bfc511ec lw v1,0x10(s0)
-  + bfc511ee movfp a2
+  + bfc511ee movfp s4
 --- delete old[26:27] new[59:59]
   - bfc50a06 mov32r s8,a1
 --- delete old[32:42] new[64:64]
@@ -1864,7 +1873,7 @@ NEW 0xbfc5115c-0xbfc51238 n=83   OLD 0xbfc509bc n=58   4gram-dice=0.10 seq-ratio
   + bfc5121c mov32r s8,a2
   + bfc5121e bclr bit0,0x0(s8)
   + bfc51220 bclr bit1,0x0(s8)
-  + bfc51222 movr32 v0,r18
+  + bfc51222 movr32 v0,s2
   + bfc51224 lbu v0,0x0(v0)
   + bfc51226 sb v0,0x4(s1)
   + bfc51228 lbu v0,0x0(a2)
@@ -1901,14 +1910,14 @@ NEW 0xbfc52590-0xbfc527c0 n=223   OLD 0xbfc51cf0 n=213   4gram-dice=0.31 seq-rat
   - bfc51d12 mov32r s8,a2
   + bfc525ae mov32r s8,a3
 --- replace old[16:17] new[14:15]
-  - bfc51d16 movfp a2
+  - bfc51d16 movfp s3
   + bfc525b2 mov32r s8,s1
 --- replace old[20:22] new[18:19]
-  - bfc51d1e movr32 v0,r19
+  - bfc51d1e movr32 v0,s3
   - bfc51d20 lbu v0,0x0(v0)
   + bfc525ba lbu v0,0x0(s1)
 --- replace old[25:26] new[22:23]
-  - bfc51d2a movfp a2
+  - bfc51d2a movfp s3
   + bfc525c4 mov32r s8,s1
 --- replace old[30:32] new[27:28]
   - bfc51d36 lwsp v0,0x4(sp)
@@ -1935,28 +1944,28 @@ NEW 0xbfc52590-0xbfc527c0 n=223   OLD 0xbfc51cf0 n=213   4gram-dice=0.31 seq-rat
   + bfc525f0 lbu v0,0x0(v1)
 --- replace old[52:53] new[50:51]
   - bfc51d6a mov32r s8,s1
-  + bfc52606 movfp a2
---- insert old[61:61] new[59:61]
+  + bfc52606 movfp s4
+--- replace old[61:62] new[59:60]
+  - bfc51d7e movfp s3
   + bfc5261a mov32r s8,s1
-  + bfc5261c bext bit2,0x0(s8)
---- delete old[62:64] new[62:62]
-  - bfc51d80 bext bit2,0x0(s8)
+--- replace old[63:64] new[61:62]
   - bfc51d82 mov32r s8,s1
---- insert old[68:68] new[66:68]
+  + bfc5261e movfp s4
+--- replace old[68:69] new[66:67]
+  - bfc51d8c movfp s3
   + bfc52628 mov32r s8,s1
-  + bfc5262a bext bit4,0x0(s8)
---- delete old[69:71] new[69:69]
-  - bfc51d8e bext bit4,0x0(s8)
+--- replace old[70:71] new[68:69]
   - bfc51d90 mov32r s8,s1
---- replace old[75:78] new[73:75]
+  + bfc5262c movfp s4
+--- replace old[75:79] new[73:74]
   - bfc51d9a lwsp v0,0x4(sp)
   - bfc51d9c lw v0,0x24(v0)
   - bfc51d9e swsp v0,0xc(sp)
+  - bfc51da0 movfp s3
   + bfc52636 mov32r s8,s1
-  + bfc52638 bext bit5,0x0(s8)
---- delete old[79:81] new[76:76]
-  - bfc51da2 bext bit5,0x0(s8)
+--- replace old[80:81] new[75:76]
   - bfc51da4 mov32r s8,s1
+  + bfc5263a movfp s4
 --- replace old[85:86] new[80:94]
   - bfc51dae mov32r s8,s1
   + bfc52644 lui v0,0xffff
@@ -1972,7 +1981,7 @@ NEW 0xbfc52590-0xbfc527c0 n=223   OLD 0xbfc51cf0 n=213   4gram-dice=0.31 seq-rat
   + bfc52660 bset bit4,0x0(s8)
   + bfc52662 lw v0,0x28(s0)
   + bfc52664 mov32r s5,v0
-  + bfc52666 movfp a2
+  + bfc52666 movfp s4
 --- replace old[90:93] new[98:100]
   - bfc51dba lwsp v0,0x4(sp)
   - bfc51dbc lw s1,0x28(v0)
@@ -1984,7 +1993,7 @@ NEW 0xbfc52590-0xbfc527c0 n=223   OLD 0xbfc51cf0 n=213   4gram-dice=0.31 seq-rat
   + bfc52682 lwsp v0,0x8(sp)
   + bfc52684 lbu v0,0x0(v0)
 --- replace old[101:102] new[109:110]
-  - bfc51dd8 movfp a2
+  - bfc51dd8 movfp s3
   + bfc52690 mov32r s8,s1
 --- replace old[120:121] new[128:129]
   - bfc51e12 lhu v0,0x0(s1)
@@ -1992,7 +2001,7 @@ NEW 0xbfc52590-0xbfc527c0 n=223   OLD 0xbfc51cf0 n=213   4gram-dice=0.31 seq-rat
 --- replace old[123:125] new[131:132]
   - bfc51e1a lwsp v0,0xc(sp)
   - bfc51e1c mov32r s8,v0
-  + bfc526d2 movfp a2
+  + bfc526d2 movfp s5
 --- replace old[127:128] new[134:135]
   - bfc51e22 sh v0,0x0(s1)
   + bfc526d8 sh v0,0x0(s0)
@@ -2001,7 +2010,7 @@ NEW 0xbfc52590-0xbfc527c0 n=223   OLD 0xbfc51cf0 n=213   4gram-dice=0.31 seq-rat
   + bfc526de lwsp v1,0x8(sp)
   + bfc526e0 sb v0,0x0(v1)
 --- replace old[137:138] new[145:146]
-  - bfc51e3c movfp a2
+  - bfc51e3c movfp s3
   + bfc526f4 mov32r s8,s1
 --- replace old[140:141] new[148:150]
   - bfc51e44 lbu v0,0x0(s0)
@@ -2010,20 +2019,20 @@ NEW 0xbfc52590-0xbfc527c0 n=223   OLD 0xbfc51cf0 n=213   4gram-dice=0.31 seq-rat
 --- replace old[146:147] new[155:156]
   - bfc51e52 sb v0,0x0(a3)
   + bfc5270c sb v0,0x0(a2)
---- insert old[152:152] new[161:163]
+--- replace old[152:153] new[161:162]
+  - bfc51e62 movfp s3
   + bfc5271c mov32r s8,s1
-  + bfc5271e bext bit2,0x0(s8)
---- delete old[153:155] new[164:164]
-  - bfc51e64 bext bit2,0x0(s8)
+--- replace old[154:155] new[163:164]
   - bfc51e66 mov32r s8,s1
---- insert old[159:159] new[168:170]
+  + bfc52720 movfp s4
+--- replace old[159:160] new[168:169]
+  - bfc51e70 movfp s3
   + bfc5272a mov32r s8,s1
-  + bfc5272c bext bit4,0x0(s8)
---- delete old[160:162] new[171:171]
-  - bfc51e72 bext bit4,0x0(s8)
+--- replace old[161:162] new[170:171]
   - bfc51e74 mov32r s8,s1
+  + bfc5272e movfp s4
 --- replace old[167:168] new[176:177]
-  - bfc51e82 movfp a2
+  - bfc51e82 movfp s3
   + bfc5273c mov32r s8,s1
 --- replace old[175:176] new[184:185]
   - bfc51e98 addiu v0,20467
@@ -2036,14 +2045,14 @@ NEW 0xbfc52590-0xbfc527c0 n=223   OLD 0xbfc51cf0 n=213   4gram-dice=0.31 seq-rat
   + bfc52772 addiu v0,18739
 --- replace old[202:203] new[211:212]
   - bfc51ee8 mov32r s8,s1
-  + bfc527a2 movfp a2
+  + bfc527a2 movfp s4
 --- insert old[213:213] new[222:223]
   + bfc527be swfp a3,0x1f(s8)
 
 ==========================================================================================
-NEW 0xbfc527c0-0xbfc52b94 n=355   OLD 0xbfc51f04 n=254   4gram-dice=0.74 seq-ratio=0.80 blocks=11
+NEW 0xbfc527c0-0xbfc52b94 n=355   OLD 0xbfc51f04 n=254   4gram-dice=0.73 seq-ratio=0.80 blocks=12
 --- replace old[21:22] new[21:22]
-  - bfc51f40 movr32 v0,r21
+  - bfc51f40 movr32 v0,s5
   + bfc527fc lwsp v0,0x4(sp)
 --- replace old[26:27] new[26:27]
   - bfc51f4e addiu v0,18743
@@ -2063,7 +2072,7 @@ NEW 0xbfc527c0-0xbfc52b94 n=355   OLD 0xbfc51f04 n=254   4gram-dice=0.74 seq-rat
   + bfc52958 mov32r s8,v0
   + bfc5295a btst bit1,0x0(s8)
   + bfc5295c btnez 0xbfc529de
-  + bfc52960 movfp a2
+  + bfc52960 movfp s4
   + bfc52962 btst bit4,0x0(s8)
   + bfc52964 btnez 0xbfc529be
   + bfc52968 lui v0,0xffff
@@ -2089,12 +2098,12 @@ NEW 0xbfc527c0-0xbfc52b94 n=355   OLD 0xbfc51f04 n=254   4gram-dice=0.74 seq-rat
   + bfc529a8 mov32r s8,v0
   + bfc529aa btst bit1,0x0(s8)
   + bfc529ac btnez 0xbfc52b8a
-  + bfc529b0 movfp a2
+  + bfc529b0 movfp s5
   + bfc529b2 bset bit5,0x0(s8)
   + bfc529b4 li v0,0x50
   + bfc529b6 lwsp v1,0x0(sp)
   + bfc529b8 sb v0,0x0(v1)
-  + bfc529ba movfp a2
+  + bfc529ba movfp s4
   + bfc529bc bclr bit4,0x0(s8)
   + bfc529be lui v0,0xffff
   + bfc529c2 addiu v0,859
@@ -2104,26 +2113,26 @@ NEW 0xbfc527c0-0xbfc52b94 n=355   OLD 0xbfc51f04 n=254   4gram-dice=0.74 seq-rat
   + bfc529ce lwsp v0,0x0(sp)
   + bfc529d0 lbu v0,0x0(v0)
   + bfc529d2 beqz v0,0xbfc529fe
-  + bfc529d6 movfp a2
+  + bfc529d6 movfp s6
   + bfc529d8 bset bit3,0x0(s8)
   + bfc529da b 0xbfc529fe
-  + bfc529de movfp a2
+  + bfc529de movfp s5
   + bfc529e0 btst bit5,0x0(s8)
   + bfc529e2 btnez 0xbfc529f6
-  + bfc529e6 movfp a2
+  + bfc529e6 movfp s4
   + bfc529e8 bext bit3,0x0(s8)
   + bfc529ea btnez 0xbfc529f6
   + bfc529ee jal 0xbfc225c0
   + bfc529f2 nop
   + bfc529f4 bset bit3,0x0(s8)
-  + bfc529f6 movfp a2
+  + bfc529f6 movfp s5
   + bfc529f8 bclr bit5,0x0(s8)
-  + bfc529fa movfp a2
+  + bfc529fa movfp s6
   + bfc529fc bclr bit3,0x0(s8)
   + bfc529fe jal 0xbfc545bc
   + bfc52a02 nop
 --- replace old[194:195] new[267:284]
-  - bfc5211e movr32 v0,r21
+  - bfc5211e movr32 v0,s5
   + bfc52aac b 0xbfc52b84
   + bfc52ab0 li v0,0x0
   + bfc52ab2 b 0xbfc52acc
@@ -2136,14 +2145,17 @@ NEW 0xbfc527c0-0xbfc52b94 n=355   OLD 0xbfc51f04 n=254   4gram-dice=0.74 seq-rat
   + bfc52ac6 sb v1,0x0(v0)
   + bfc52ac8 addiu v0,a2,1
   + bfc52aca zeb v0
-  + bfc52acc movr32 a2,r2
+  + bfc52acc movr32 a2,v0
   + bfc52ace lbu v1,0x0(s0)
   + bfc52ad0 slt v0,v1
   + bfc52ad2 btnez 0xbfc52ab6
   + bfc52ad6 lwsp v0,0x4(sp)
 --- replace old[202:203] new[291:292]
-  - bfc52132 movr32 v1,r22
-  + bfc52aea movr32 v1,r21
+  - bfc52132 movr32 v1,s6
+  + bfc52aea movr32 v1,s5
+--- replace old[210:211] new[299:300]
+  - bfc52148 movfp s6
+  + bfc52b00 movfp s5
 --- replace old[216:217] new[305:306]
   - bfc52158 addiu a1,-23488
   + bfc52b10 addiu a1,-19908
@@ -2168,7 +2180,7 @@ NEW 0xbfc527c0-0xbfc52b94 n=355   OLD 0xbfc51f04 n=254   4gram-dice=0.74 seq-rat
   - bfc521a6 mov32r s4,v0
   + bfc52b70 mov32r s5,v0
 --- insert old[254:254] new[351:355]
-  + bfc52b8a movfp a2
+  + bfc52b8a movfp s4
   + bfc52b8c bset bit3,0x0(s8)
   + bfc52b8e b 0xbfc529b4
   + bfc52b92 swfp a3,0x1f(s8)
@@ -2240,7 +2252,7 @@ NEW 0xbfc53500-0xbfc53594 n=51   OLD 0xbfc52be4 n=39   4gram-dice=0.26 seq-ratio
   + bfc53516 mov32r s8,s1
 --- insert old[13:13] new[10:27]
   + bfc5351a li v0,0xb6
-  + bfc5351c movr32 v1,r7
+  + bfc5351c movr32 v1,a3
   + bfc5351e sb v0,0x0(a3)
   + bfc53520 li v0,0x3
   + bfc53522 lui a3,0xffff
@@ -2263,7 +2275,7 @@ NEW 0xbfc53500-0xbfc53594 n=51   OLD 0xbfc52be4 n=39   4gram-dice=0.26 seq-ratio
   - bfc52c32 bext bit2,0x0(s8)
   + bfc5357a bext bit0,0x0(s8)
 --- replace old[29:30] new[43:44]
-  - bfc52c38 movfp a2
+  - bfc52c38 movfp s4
   + bfc53580 mov32r s8,s1
 --- delete old[35:37] new[49:49]
   - bfc52c46 mov32r s8,s1
@@ -2301,7 +2313,7 @@ NEW 0xbfc53ea8-0xbfc53ef4 n=29   OLD 0xbfc52db8 n=64   4gram-dice=0.05 seq-ratio
   - bfc52de0 li a0,0x6
   + bfc53ed6 nop
 --- insert old[17:17] new[18:20]
-  + bfc53eda movfp a2
+  + bfc53eda movfp s4
   + bfc53edc bclr bit5,0x0(s8)
 --- delete old[18:29] new[21:21]
   - bfc52de6 btst bit0,0x0(s8)
@@ -2365,28 +2377,28 @@ NEW 0xbfc53ef4-0xbfc540a8 n=170   OLD 0xbfc533c8 n=143   4gram-dice=0.64 seq-rat
   - bfc533e0 lui v0,0xffff
   + bfc53f12 swsp v0,0xc(sp)
 --- replace old[12:13] new[15:16]
-  - bfc533ec movfp a2
+  - bfc533ec movfp s2
   + bfc53f1a mov32r s8,v1
 --- insert old[16:16] new[19:20]
-  + bfc53f22 movr32 v1,r21
+  + bfc53f22 movr32 v1,s5
 --- insert old[19:19] new[23:26]
   + bfc53f2a bclr bit2,0x0(s8)
   + bfc53f2c lwsp v0,0x8(sp)
   + bfc53f2e mov32r s8,v0
 --- replace old[27:28] new[34:35]
   - bfc53412 lwsp v0,0x4(sp)
-  + bfc53f48 movr32 v0,r22
+  + bfc53f48 movr32 v0,s6
 --- replace old[47:48] new[54:55]
-  - bfc53444 movr32 a3,r22
+  - bfc53444 movr32 a3,s6
   + bfc53f7a lwsp a3,0x0(sp)
 --- replace old[59:60] new[66:67]
   - bfc5345c lwsp v0,0x4(sp)
-  + bfc53f92 movr32 v0,r22
+  + bfc53f92 movr32 v0,s6
 --- replace old[63:64] new[70:71]
   - bfc53464 mov32r s6,v0
   + bfc53f9a swsp v0,0x0(sp)
 --- replace old[91:92] new[98:99]
-  - bfc534ba movr32 a3,r22
+  - bfc534ba movr32 a3,s6
   + bfc53ff0 lwsp a3,0x0(sp)
 --- replace old[133:134] new[140:160]
   - bfc53522 bteqz 0xbfc53532
@@ -2429,7 +2441,7 @@ NEW 0xbfc545bc-0xbfc54694 n=79   OLD 0xbfc530a8 n=9   4gram-dice=0.05 seq-ratio=
   + bfc545de lw v0,0x8(s1)
   + bfc545e0 mov32r s5,v0
   + bfc545e2 lbu v0,0x0(v0)
-  + bfc545e4 movr32 v1,r20
+  + bfc545e4 movr32 v1,s4
   + bfc545e6 lbu v1,0x0(v1)
   + bfc545e8 cmp v0,v1
   + bfc545ea bteqz 0xbfc5468c
@@ -2468,9 +2480,9 @@ NEW 0xbfc545bc-0xbfc54694 n=79   OLD 0xbfc530a8 n=9   4gram-dice=0.05 seq-ratio=
   + bfc5464c jal 0xbfc3a8dc
   + bfc54650 li a0,0x3
   + bfc54652 lw a3,0x14(s1)
-  + bfc54654 movr32 v0,r21
+  + bfc54654 movr32 v0,s5
   + bfc54656 lbu v0,0x0(v0)
-  + bfc54658 movr32 v1,r20
+  + bfc54658 movr32 v1,s4
   + bfc5465a sb v0,0x0(v1)
   + bfc5465c mov32r s8,a3
   + bfc5465e btst bit3,0x0(s8)
@@ -2486,20 +2498,20 @@ NEW 0xbfc545bc-0xbfc54694 n=79   OLD 0xbfc530a8 n=9   4gram-dice=0.05 seq-ratio=
   + bfc54678 sb v0,0x0(s0)
   + bfc5467a b 0xbfc5468c
   + bfc5467e li v0,0x0
-  + bfc54680 movr32 v1,r20
+  + bfc54680 movr32 v1,s4
   + bfc54682 sb v0,0x0(v1)
   + bfc54684 sb v0,0x0(s0)
 
 ==========================================================================================
-NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-ratio=0.72 blocks=141
+NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-ratio=0.72 blocks=142
 --- replace old[2:4] new[2:4]
   - bfc584ac addiu v0,-22860
   - bfc584b0 mov32r s6,v0
   + bfc590f0 addiu v0,-19208
   + bfc590f4 mov32r s5,v0
 --- replace old[16:17] new[16:17]
-  - bfc584ce movr32 v0,r22
-  + bfc59112 movr32 v0,r21
+  - bfc584ce movr32 v0,s6
+  + bfc59112 movr32 v0,s5
 --- replace old[18:21] new[18:21]
   - bfc584d2 lw a0,0x8(v0)
   - bfc584d4 addiu a1,a0,2
@@ -2554,9 +2566,9 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
 --- replace old[52:54] new[54:58]
   - bfc58520 lbu v0,0x0(a1)
   - bfc58522 sb v0,0x0(s1)
-  + bfc5916a movr32 v0,r14
+  + bfc5916a movr32 v0,t6
   + bfc5916c lbu v0,0x0(v0)
-  + bfc5916e movr32 v1,r13
+  + bfc5916e movr32 v1,t5
   + bfc59170 sb v0,0x0(v1)
 --- replace old[55:56] new[59:62]
   - bfc58526 addiu v0,a0,6
@@ -2570,9 +2582,9 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc59180 lbu v1,0x6(a1)
 --- replace old[62:63] new[67:82]
   - bfc58538 lbu v0,0x0(a1)
-  + bfc59188 movr32 v0,r14
+  + bfc59188 movr32 v0,t6
   + bfc5918a lbu v0,0x0(v0)
-  + bfc5918c movr32 v1,r15
+  + bfc5918c movr32 v1,t7
   + bfc5918e sb v0,0x0(v1)
   + bfc59190 li a2,0x1
   + bfc59192 addiu v0,a1,7
@@ -2583,7 +2595,7 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc5919e lbu v1,0x7(a1)
   + bfc591a0 cmp v0,v1
   + bfc591a2 bteqz 0xbfc591b0
-  + bfc591a6 movr32 v0,r15
+  + bfc591a6 movr32 v0,t7
   + bfc591a8 lbu v0,0x0(v0)
 --- replace old[66:67] new[85:86]
   - bfc58540 addiu v0,a0,7
@@ -2621,7 +2633,7 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc591f4 lb v1,0xa(a1)
 --- replace old[95:96] new[114:128]
   - bfc5858a lbu v0,0x0(a1)
-  + bfc591fc movr32 v0,r14
+  + bfc591fc movr32 v0,t6
   + bfc591fe lb v0,0x0(v0)
   + bfc59200 sb v0,0x0(s1)
   + bfc59202 li a2,0x1
@@ -2633,7 +2645,7 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc59212 lbu v1,0xb(a1)
   + bfc59214 cmp v0,v1
   + bfc59216 bteqz 0xbfc59224
-  + bfc5921a movr32 v0,r15
+  + bfc5921a movr32 v0,t7
   + bfc5921c lbu v0,0x0(v0)
 --- replace old[99:100] new[131:132]
   - bfc58592 addiu v0,a0,10
@@ -2655,7 +2667,7 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc59250 lbu v1,0xd(a1)
 --- replace old[119:142] new[151:152]
   - bfc585c6 lbu v0,0x0(a1)
-  - bfc585c8 movr32 v1,r14
+  - bfc585c8 movr32 v1,t6
   - bfc585ca sb v0,0x0(v1)
   - bfc585cc li a2,0x1
   - bfc585ce addiu v0,a0,12
@@ -2666,7 +2678,7 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   - bfc585dc cmp v0,v1
   - bfc585de bteqz 0xbfc585ea
   - bfc585e2 lb v0,0x0(a1)
-  - bfc585e4 movr32 v1,r14
+  - bfc585e4 movr32 v1,t6
   - bfc585e6 sb v0,0x0(v1)
   - bfc585e8 li a2,0x1
   - bfc585ea addiu v0,a0,13
@@ -2686,7 +2698,7 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   - bfc58612 mov32r s8,s0
 --- replace old[153:154] new[163:165]
   - bfc5861a lbu v0,0x0(s1)
-  + bfc59274 movr32 v0,r13
+  + bfc59274 movr32 v0,t5
   + bfc59276 lbu v0,0x0(v0)
 --- replace old[155:156] new[166:167]
   - bfc58620 mov32r s8,a0
@@ -2695,8 +2707,8 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   - bfc58628 mov32r s8,a0
   + bfc59284 mov32r s8,a1
 --- replace old[160:161] new[171:213]
-  - bfc5862c movr32 v0,r22
-  + bfc59288 movr32 v0,r21
+  - bfc5862c movr32 v0,s6
+  + bfc59288 movr32 v0,s5
   + bfc5928a lw v0,0xc(v0)
   + bfc5928c swsp v0,0x20(sp)
   + bfc5928e mov32r s8,a3
@@ -2726,7 +2738,7 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc592d0 li a3,0x0
   + bfc592d2 li v0,0x0
   + bfc592d4 mov32r t4,v0
-  + bfc592d6 movr32 v0,r7
+  + bfc592d6 movr32 v0,a3
   + bfc592d8 zeb v0
   + bfc592da cmpi v0,0x1
   + bfc592dc btnez 0xbfc592f4
@@ -2737,7 +2749,7 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc592ec btnez 0xbfc592f4
   + bfc592f0 li v0,0x1
   + bfc592f2 mov32r t4,v0
-  + bfc592f4 movr32 v0,r21
+  + bfc592f4 movr32 v0,s5
 --- replace old[166:167] new[218:219]
   - bfc58638 mov32r s3,v1
   + bfc59300 mov32r s4,v1
@@ -2774,8 +2786,8 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   - bfc58694 mov32r s8,a0
   - bfc58696 bins bit4,0x1(s8)
   - bfc58698 lhu v0,0x0(v1)
-  + bfc59340 movr32 v0,r12
-  + bfc59342 movr32 v1,r14
+  + bfc59340 movr32 v0,t4
+  + bfc59342 movr32 v1,t6
   + bfc59344 sb v0,0x0(v1)
   + bfc59346 lwsp v0,0x44(sp)
   + bfc59348 lhu v0,0x0(v0)
@@ -2789,7 +2801,7 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   - bfc586d0 lbu v0,0x1(a0)
   + bfc59380 lbu v0,0x1(a1)
 --- replace old[239:240] new[280:281]
-  - bfc586d8 movr32 v0,r12
+  - bfc586d8 movr32 v0,t4
   + bfc59388 lwsp v0,0x38(sp)
 --- replace old[244:245] new[285:286]
   - bfc586e4 lbu a3,0x0(s1)
@@ -2800,7 +2812,7 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   - bfc586f6 lwsp v1,0x4(sp)
   + bfc593a2 sb a3,0x0(s0)
   + bfc593a4 lbu v0,0x0(a0)
-  + bfc593a6 movr32 v1,r25
+  + bfc593a6 movr32 v1,t9
 --- replace old[257:258] new[298:299]
   - bfc58704 lbu v0,0x13(s0)
   + bfc593b4 lbu v0,0x13(a0)
@@ -2809,59 +2821,59 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc59406 lbu v0,0x12(a0)
 --- replace old[294:295] new[335:336]
   - bfc5875a lwsp v1,0x38(sp)
-  + bfc5940a movr32 v1,r13
+  + bfc5940a movr32 v1,t5
 --- replace old[303:304] new[344:345]
-  - bfc58770 movr32 v1,r13
+  - bfc58770 movr32 v1,t5
   + bfc59420 lwsp v1,0x2c(sp)
 --- replace old[305:306] new[346:347]
-  - bfc58774 movr32 v0,r13
+  - bfc58774 movr32 v0,t5
   + bfc59424 lwsp v0,0x2c(sp)
 --- replace old[322:325] new[363:366]
   - bfc5879c lwsp a3,0x20(sp)
-  - bfc5879e movr32 v0,r15
+  - bfc5879e movr32 v0,t7
   - bfc587a0 lhu v0,0x2(v0)
   + bfc5944c lwsp v0,0x18(sp)
   + bfc5944e mov32r t5,v0
   + bfc59450 lhu v0,0x2(s1)
 --- replace old[326:327] new[367:368]
-  - bfc587a6 movfp a1
+  - bfc587a6 movfp t7
   + bfc59456 mov32r s8,s1
 --- replace old[334:335] new[375:377]
   - bfc587ba mov32r s8,a3
-  + bfc5946a movr32 v0,r13
+  + bfc5946a movr32 v0,t5
   + bfc5946c mov32r s8,v0
 --- replace old[340:343] new[382:385]
   - bfc587c6 lwsp a3,0x1c(sp)
-  - bfc587c8 movr32 v0,r15
+  - bfc587c8 movr32 v0,t7
   - bfc587ca lhu v0,0xc(v0)
   + bfc59478 lwsp v0,0x1c(sp)
   + bfc5947a mov32r t5,v0
   + bfc5947c lhu v0,0xc(s1)
 --- replace old[344:345] new[386:387]
-  - bfc587d0 movfp a1
+  - bfc587d0 movfp t7
   + bfc59482 mov32r s8,s1
 --- replace old[352:353] new[394:396]
   - bfc587e4 mov32r s8,a3
-  + bfc59496 movr32 v0,r13
+  + bfc59496 movr32 v0,t5
   + bfc59498 mov32r s8,v0
 --- replace old[358:359] new[401:402]
   - bfc587f0 lbu v0,0x11(s0)
   + bfc594a4 lbu v0,0x11(a0)
 --- replace old[360:361] new[403:404]
-  - bfc587f4 movr32 v1,r19
-  + bfc594a8 movr32 v1,r20
+  - bfc587f4 movr32 v1,s3
+  + bfc594a8 movr32 v1,s4
 --- replace old[365:366] new[408:409]
   - bfc58800 addiu v0,s0,17
   + bfc594b4 addiu v0,a0,17
 --- replace old[375:379] new[418:420]
-  - bfc5881a movr32 v1,r15
+  - bfc5881a movr32 v1,t7
   - bfc5881c li v1,0xa
-  - bfc5881e movr32 v0,r15
+  - bfc5881e movr32 v0,t7
   - bfc58820 lhu v0,0xa(v0)
   + bfc594ce addiu v1,s1,10
   + bfc594d2 lhu v0,0xa(s1)
 --- replace old[382:383] new[423:424]
-  - bfc5882c movfp a1
+  - bfc5882c movfp t7
   + bfc594de mov32r s8,s1
 --- replace old[405:406] new[446:447]
   - bfc58866 lbu v1,0xe(s0)
@@ -2878,20 +2890,20 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc5952c sb a3,0x0(s0)
   + bfc5952e lbu v0,0x1(a1)
 --- replace old[417:418] new[458:459]
-  - bfc58884 movr32 v0,r12
+  - bfc58884 movr32 v0,t4
   + bfc59536 lwsp v0,0x38(sp)
 --- replace old[423:425] new[464:466]
   - bfc58894 sb a3,0x0(s1)
   - bfc58896 lwsp v0,0x4(sp)
   + bfc59546 sb a3,0x0(s0)
-  + bfc59548 movr32 v0,r25
+  + bfc59548 movr32 v0,t9
 --- replace old[427:431] new[468:473]
   - bfc5889c lbu v1,0x0(s0)
   - bfc5889e lhu a3,0x0(v0)
   - bfc588a0 bfins a3,v1,15,8
   - bfc588a4 sh a3,0x0(v0)
   + bfc5954e lbu v0,0x0(a0)
-  + bfc59550 movr32 v1,r25
+  + bfc59550 movr32 v1,t9
   + bfc59552 lhu a3,0x0(v1)
   + bfc59554 bfins a3,v0,15,8
   + bfc59558 sh a3,0x0(v1)
@@ -2900,15 +2912,15 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc59568 lbu v1,0x13(a0)
 --- replace old[463:464] new[505:506]
   - bfc588f2 lwsp v0,0x38(sp)
-  + bfc595a6 movr32 v0,r13
+  + bfc595a6 movr32 v0,t5
 --- replace old[469:470] new[511:512]
   - bfc58900 lbu v1,0x12(s0)
   + bfc595b4 lbu v1,0x12(a0)
 --- replace old[477:478] new[519:520]
-  - bfc58912 movr32 v1,r13
+  - bfc58912 movr32 v1,t5
   + bfc595c6 lwsp v1,0x2c(sp)
 --- replace old[479:480] new[521:522]
-  - bfc58916 movr32 v0,r13
+  - bfc58916 movr32 v0,t5
   + bfc595ca lwsp v0,0x2c(sp)
 --- replace old[493:495] new[535:537]
   - bfc58938 lwsp a3,0x20(sp)
@@ -2916,16 +2928,16 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc595ec lwsp v0,0x18(sp)
   + bfc595ee mov32r s8,v0
 --- replace old[497:499] new[539:541]
-  - bfc58940 movr32 v0,r15
+  - bfc58940 movr32 v0,t7
   - bfc58942 lhu v0,0x2(v0)
   + bfc595f4 mov32r t5,v0
   + bfc595f6 lhu v0,0x2(s1)
 --- replace old[500:501] new[542:543]
-  - bfc58948 movfp a1
+  - bfc58948 movfp t7
   + bfc595fc mov32r s8,s1
 --- replace old[508:509] new[550:552]
   - bfc5895c mov32r s8,a3
-  + bfc59610 movr32 v0,r13
+  + bfc59610 movr32 v0,t5
   + bfc59612 mov32r s8,v0
 --- replace old[510:512] new[553:555]
   - bfc58960 lwsp a3,0x1c(sp)
@@ -2933,20 +2945,20 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc59616 lwsp v0,0x1c(sp)
   + bfc59618 mov32r s8,v0
 --- replace old[514:516] new[557:559]
-  - bfc58968 movr32 v0,r15
+  - bfc58968 movr32 v0,t7
   - bfc5896a lhu v0,0xc(v0)
   + bfc5961e mov32r t5,v0
   + bfc59620 lhu v0,0xc(s1)
 --- replace old[517:518] new[560:561]
-  - bfc58970 movfp a1
+  - bfc58970 movfp t7
   + bfc59626 mov32r s8,s1
 --- replace old[525:526] new[568:570]
   - bfc58984 mov32r s8,a3
-  + bfc5963a movr32 v0,r13
+  + bfc5963a movr32 v0,t5
   + bfc5963c mov32r s8,v0
 --- replace old[527:528] new[571:572]
-  - bfc58988 movr32 v0,r19
-  + bfc59640 movr32 v0,r20
+  - bfc58988 movr32 v0,s3
+  + bfc59640 movr32 v0,s4
 --- replace old[533:534] new[577:578]
   - bfc58996 lbu v1,0x11(s0)
   + bfc5964e lbu v1,0x11(a0)
@@ -2954,18 +2966,18 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   - bfc589a0 addiu v0,s0,17
   + bfc59658 addiu v0,a0,17
 --- replace old[543:547] new[587:589]
-  - bfc589b0 movr32 v1,r15
+  - bfc589b0 movr32 v1,t7
   - bfc589b2 li v1,0xa
-  - bfc589b4 movr32 v0,r15
+  - bfc589b4 movr32 v0,t7
   - bfc589b6 lhu v0,0xa(v0)
   + bfc59668 addiu v1,s1,10
   + bfc5966c lhu v0,0xa(s1)
 --- replace old[550:551] new[592:593]
-  - bfc589c2 movfp a1
+  - bfc589c2 movfp t7
   + bfc59678 mov32r s8,s1
 --- replace old[567:568] new[609:610]
-  - bfc589ec movr32 v0,r22
-  + bfc596a2 movr32 v0,r21
+  - bfc589ec movr32 v0,s6
+  + bfc596a2 movr32 v0,s5
 --- replace old[570:571] new[612:613]
   - bfc589f2 lw a1,0x64(v0)
   + bfc596a8 lw s1,0x64(v0)
@@ -2980,7 +2992,7 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   - bfc58a08 or a3,v0
   - bfc58a0a lui v0,0x0
   - bfc58a0e sh a3,0xffffc1e0(v0)
-  - bfc58a12 movfp a2
+  - bfc58a12 movfp s4
   + bfc596b6 lbu a2,0xe(v0)
   + bfc596b8 zeh a2
   + bfc596ba sll a2,8
@@ -2990,7 +3002,7 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc596c4 sh a3,0xffffc1f8(a2)
   + bfc596c8 mov32r s8,v0
 --- replace old[588:589] new[630:631]
-  - bfc58a1a movfp a2
+  - bfc58a1a movfp s4
   + bfc596d0 mov32r s8,v0
 --- replace old[592:594] new[634:636]
   - bfc58a22 lbu v0,0xb(s0)
@@ -3005,7 +3017,7 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc596fe sh a3,0x0(s1)
 --- replace old[610:611] new[652:653]
   - bfc58a5a lwsp v0,0x4(sp)
-  + bfc59710 movr32 v0,r25
+  + bfc59710 movr32 v0,t9
 --- replace old[618:620] new[660:662]
   - bfc58a6e sb v0,0x1(a1)
   - bfc58a70 lbu v0,0x0(a1)
@@ -3020,18 +3032,21 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
 --- replace old[629:630] new[671:672]
   - bfc58a8c sb v0,0x1(a1)
   + bfc59742 sb v0,0x1(s1)
+--- replace old[633:634] new[675:676]
+  - bfc58a94 movfp s3
+  + bfc5974a movfp s4
 --- replace old[635:636] new[677:678]
   - bfc58a98 mov32r s8,a0
   + bfc5974e mov32r s8,a1
 --- replace old[638:639] new[680:681]
-  - bfc58aa0 movr32 v0,r19
-  + bfc59756 movr32 v0,r20
+  - bfc58aa0 movr32 v0,s3
+  + bfc59756 movr32 v0,s4
 --- replace old[644:645] new[686:687]
-  - bfc58ab0 movr32 v0,r19
-  + bfc59766 movr32 v0,r20
+  - bfc58ab0 movr32 v0,s3
+  + bfc59766 movr32 v0,s4
 --- replace old[650:651] new[692:693]
-  - bfc58abe movr32 v1,r19
-  + bfc59774 movr32 v1,r20
+  - bfc58abe movr32 v1,s3
+  + bfc59774 movr32 v1,s4
 --- replace old[659:660] new[701:702]
   - bfc58ad6 lbu v0,0x0(s1)
   + bfc5978c lbu v0,0x0(s0)
@@ -3043,31 +3058,31 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc597a0 sb a3,0x0(s0)
 --- replace old[676:681] new[718:724]
   - bfc58b02 sb a3,0x0(s1)
-  - bfc58b04 movr32 v0,r22
+  - bfc58b04 movr32 v0,s6
   - bfc58b06 lw a3,0x70(v0)
   - bfc58b08 addiu v1,s0,15
   - bfc58b0c lbu v0,0xf(s0)
   + bfc597b8 sb a3,0x0(s0)
-  + bfc597ba movr32 v0,r21
+  + bfc597ba movr32 v0,s5
   + bfc597bc lw v0,0x70(v0)
   + bfc597be mov32r t5,v0
   + bfc597c0 addiu v1,a0,15
   + bfc597c4 lbu v0,0xf(a0)
 --- replace old[682:683] new[725:726]
   - bfc58b10 mov32r s8,a3
-  + bfc597c8 movfp a1
+  + bfc597c8 movfp t5
 --- replace old[689:690] new[732:733]
   - bfc58b22 mov32r s8,a3
-  + bfc597da movfp a1
+  + bfc597da movfp t5
 --- replace old[696:697] new[739:740]
   - bfc58b34 mov32r s8,a3
-  + bfc597ec movfp a1
+  + bfc597ec movfp t5
 --- replace old[701:702] new[744:745]
-  - bfc58b42 movr32 v0,r22
-  + bfc597fa movr32 v0,r21
+  - bfc58b42 movr32 v0,s6
+  + bfc597fa movr32 v0,s5
 --- replace old[707:708] new[750:751]
   - bfc58b4e mov32r s8,a3
-  + bfc59806 movfp a1
+  + bfc59806 movfp t5
 --- replace old[709:710] new[752:753]
   - bfc58b52 addiu s0,v0,18
   + bfc5980a addiu a0,v0,18
@@ -3076,30 +3091,30 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   + bfc59822 addiu v0,20478
 --- replace old[720:721] new[763:764]
   - bfc58b76 mov32r s8,a3
-  + bfc5982e movfp a1
+  + bfc5982e movfp t5
 --- replace old[723:724] new[766:767]
   - bfc58b7e mov32r s8,s0
   + bfc59836 mov32r s8,a0
 --- replace old[725:726] new[768:769]
   - bfc58b82 mov32r s8,a3
-  + bfc5983a movfp a1
+  + bfc5983a movfp t5
 --- replace old[738:743] new[781:787]
-  - bfc58ba8 movr32 v0,r22
+  - bfc58ba8 movr32 v0,s6
   - bfc58baa lw a3,0x7c(v0)
   - bfc58bac lw a0,0x80(v0)
   - bfc58bb0 addiu v1,a0,10
   - bfc58bb4 lbu v0,0xa(a0)
-  + bfc59860 movr32 v0,r21
+  + bfc59860 movr32 v0,s5
   + bfc59862 lw v1,0x7c(v0)
   + bfc59864 mov32r t5,v1
   + bfc59866 lw a1,0x80(v0)
   + bfc5986a addiu v1,a1,10
   + bfc5986e lbu v0,0xa(a1)
 --- insert old[747:747] new[791:792]
-  + bfc5987e movr32 v1,r13
+  + bfc5987e movr32 v1,t5
 --- replace old[750:751] new[795:797]
   - bfc58bcc sb v0,0x0(a3)
-  + bfc59888 movr32 v1,r13
+  + bfc59888 movr32 v1,t5
   + bfc5988a sb v0,0x0(v1)
 --- replace old[763:764] new[809:810]
   - bfc58bec lbu v1,0x0(s1)
@@ -3108,23 +3123,23 @@ NEW 0xbfc590e8-0xbfc599cc n=922   OLD 0xbfc584a4 n=875   4gram-dice=0.38 seq-rat
   - bfc58bf0 lbu v0,0x0(s1)
   + bfc598ae lbu v0,0x0(s0)
 --- replace old[769:770] new[815:816]
-  - bfc58bfc movr32 v0,r19
-  + bfc598ba movr32 v0,r20
+  - bfc58bfc movr32 v0,s3
+  + bfc598ba movr32 v0,s4
 --- replace old[798:799] new[844:845]
   - bfc58c44 lwsp v0,0x4(sp)
-  + bfc59902 movr32 v0,r25
+  + bfc59902 movr32 v0,t9
 --- replace old[802:803] new[848:849]
   - bfc58c4e lwsp v0,0x4(sp)
-  + bfc5990c movr32 v0,r25
+  + bfc5990c movr32 v0,t9
 --- replace old[806:807] new[852:853]
   - bfc58c58 lwsp v0,0x4(sp)
-  + bfc59916 movr32 v0,r25
+  + bfc59916 movr32 v0,t9
 --- replace old[810:811] new[856:857]
   - bfc58c62 lwsp v0,0x4(sp)
-  + bfc59920 movr32 v0,r25
+  + bfc59920 movr32 v0,t9
 --- replace old[817:818] new[863:864]
-  - bfc58c72 movr32 v0,r22
-  + bfc59930 movr32 v0,r21
+  - bfc58c72 movr32 v0,s6
+  + bfc59930 movr32 v0,s5
 --- replace old[842:843] new[888:889]
   - bfc58cb4 lbu v0,0x0(a1)
   + bfc59972 lbu v0,0x0(s1)
@@ -3166,7 +3181,7 @@ NEW 0xbfc6e584-0xbfc6e618 n=51   OLD 0xbfc6d8b4 n=26   4gram-dice=0.14 seq-ratio
   + bfc6e5c6 b 0xbfc6e5cc
   + bfc6e5ca li a3,0x0
   + bfc6e5cc li v1,0x0
-  + bfc6e5ce movr32 v0,r7
+  + bfc6e5ce movr32 v0,a3
   + bfc6e5d0 zeb v0
   + bfc6e5d2 cmpi v0,0x1
   + bfc6e5d4 btnez 0xbfc6e5ea
@@ -3176,7 +3191,7 @@ NEW 0xbfc6e584-0xbfc6e618 n=51   OLD 0xbfc6d8b4 n=26   4gram-dice=0.14 seq-ratio
   + bfc6e5e2 btst bit5,0x0(s8)
   + bfc6e5e4 btnez 0xbfc6e5ea
   + bfc6e5e8 li v1,0x1
-  + bfc6e5ea movr32 v0,r3
+  + bfc6e5ea movr32 v0,v1
   + bfc6e5ec lui v1,0x0
   + bfc6e5f0 sb v0,0xffff8e48(v1)
   + bfc6e5f4 mov32r s8,a2
@@ -3240,7 +3255,7 @@ NEW 0xbfc6eb64-0xbfc6ebe0 n=43   OLD 0xbfc6da1c n=44   4gram-dice=0.05 seq-ratio
   - bfc6da96 jal 0xbfc6f858
   - bfc6da9a bclr bit2,0x0(s8)
   + bfc6ebc0 li v1,0x1
-  + bfc6ebc2 movr32 v0,r3
+  + bfc6ebc2 movr32 v0,v1
   + bfc6ebc4 zeb v0
   + bfc6ebc6 cmpi v0,0x1
   + bfc6ebc8 btnez 0xbfc6ebd4
@@ -3251,7 +3266,7 @@ NEW 0xbfc6eb64-0xbfc6ebe0 n=43   OLD 0xbfc6da1c n=44   4gram-dice=0.05 seq-ratio
   + bfc6ebd6 bclr bit6,0x0(s8)
 
 ==========================================================================================
-NEW 0xbfca2d10-0xbfca2ec8 n=179   OLD 0xbfca1f90 n=167   4gram-dice=0.53 seq-ratio=0.79 blocks=20
+NEW 0xbfca2d10-0xbfca2ec8 n=179   OLD 0xbfca1f90 n=167   4gram-dice=0.48 seq-ratio=0.77 blocks=23
 --- replace old[1:4] new[1:5]
   - bfca1f94 lui s1,0xbfcc
   - bfca1f98 addiu s1,-15040
@@ -3290,15 +3305,18 @@ NEW 0xbfca2d10-0xbfca2ec8 n=179   OLD 0xbfca1f90 n=167   4gram-dice=0.53 seq-rat
   - bfca1fd0 mov32r s5,v1
   - bfca1fd2 lw v0,0x20(s1)
   + bfca2d56 lw v0,0x20(v0)
+--- replace old[41:42] new[43:44]
+  - bfca1ff6 movfp s5
+  + bfca2d7a movfp s4
 --- insert old[44:44] new[46:50]
   + bfca2d82 lui v0,0xffff
   + bfca2d86 lbu v0,0x4fee(v0)
   + bfca2d8a andi v0,0x60
   + bfca2d8e bnez v0,0xbfca2dae
 --- replace old[46:48] new[52:61]
-  - bfca2004 movr32 v0,r20
+  - bfca2004 movr32 v0,s4
   - bfca2006 lh a3,0x0(v0)
-  + bfca2d98 movr32 v0,r22
+  + bfca2d98 movr32 v0,s6
   + bfca2d9a lh v0,0x0(v0)
   + bfca2d9c mtlo v0
   + bfca2d9e lbu v1,0x16(s1)
@@ -3306,26 +3324,29 @@ NEW 0xbfca2d10-0xbfca2ec8 n=179   OLD 0xbfca1f90 n=167   4gram-dice=0.53 seq-rat
   + bfca2da2 madd v1,a3
   + bfca2da4 mflo v1
   + bfca2da6 sh v1,0x0(s0)
-  + bfca2da8 movr32 a3,r2
+  + bfca2da8 movr32 a3,v0
 --- replace old[53:55] new[66:67]
   - bfca2016 lwsp v0,0x4(sp)
   - bfca2018 lbu v0,0x15(v0)
   + bfca2db8 lbu v0,0x16(s1)
 --- replace old[64:65] new[76:77]
-  - bfca2030 movr32 v0,r20
-  + bfca2dd0 movr32 v0,r22
+  - bfca2030 movr32 v0,s4
+  + bfca2dd0 movr32 v0,s6
+--- replace old[66:67] new[78:79]
+  - bfca2034 movfp s5
+  + bfca2dd4 movfp s4
 --- replace old[71:72] new[83:84]
-  - bfca2040 movr32 v0,r20
-  + bfca2de0 movr32 v0,r22
+  - bfca2040 movr32 v0,s4
+  + bfca2de0 movr32 v0,s6
 --- replace old[80:81] new[92:93]
-  - bfca205a movr32 v1,r20
-  + bfca2dfa movr32 v1,r22
+  - bfca205a movr32 v1,s4
+  + bfca2dfa movr32 v1,s6
 --- replace old[83:85] new[95:98]
   - bfca2062 lw a3,0x24(s1)
-  - bfca2064 movr32 v0,r20
+  - bfca2064 movr32 v0,s4
   + bfca2e02 lwsp v0,0x0(sp)
   + bfca2e04 lw a3,0x24(v0)
-  + bfca2e06 movr32 v0,r22
+  + bfca2e06 movr32 v0,s6
 --- replace old[96:98] new[109:110]
   - bfca2080 lwsp v0,0x4(sp)
   - bfca2082 lbu v0,0x15(v0)
@@ -3334,6 +3355,9 @@ NEW 0xbfca2d10-0xbfca2ec8 n=179   OLD 0xbfca1f90 n=167   4gram-dice=0.53 seq-rat
   - bfca208c lw v0,0x28(s1)
   + bfca2e2c lwsp v0,0x0(sp)
   + bfca2e2e lw v0,0x28(v0)
+--- replace old[115:116] new[128:129]
+  - bfca20b2 movfp s5
+  + bfca2e54 movfp s4
 --- replace old[125:127] new[138:139]
   - bfca20ca lwsp v0,0x4(sp)
   - bfca20cc lbu v0,0x15(v0)
