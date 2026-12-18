@@ -26,6 +26,7 @@
 11. **D300 B 镜头属性链 ↔ 同步表（外部导出静态复核通过）**：PTP `0xD0E0..0xD0E6` 七个镜头属性回调对应表项 123..129（`0x1CAE6C`，206 项）；有效性门控实际全部为 **`btsth 0x40`（`0x9F58D105` bit6）**，`0xD0E2` 由 bit5/bit4/bit3 组装输出 bit0/1/2（`LensID∈{64,95,9B,9D}` 时 `&0xFD`）。A↔B 同步：表1 `0x1CA778[37]=0x1CA934` 与表2 `0x1BC020[38]=0x1BC280` 均登记 `id=0x26 → 0x9F58D105, len=0x1E`，表驱动写者 `0x12E412..0x12E45C`（逆序拷贝写点 `0x12E45A`），回调 `0x12F40A` 比对/镜像 bit6 并置 `0x9F58DEE4=1`。
 12. **D300 A ↔ D600 A 1.03 F 卡口镜头协议 1:1 对齐**：总线/引擎 `0x0A944C..0x0A95EE`（`0x0562/0x0566` 串行控制/数据），缓冲 `0x4562C/22/23/25/26/27` ↔ `0xFFFF5528/551D/551E`；**23 条旧命令**的 `tx_len/rx_len` 全部逐条核对一致（`d300a_command_table.tsv`）。D600 1.03 真正新增 **`0xB6`、`0xC8`、`0xEF` 三条**（`0xC8` 由 `0xbfc50fa4` 按 `r6==1` 生成、`rx=8`，否则 `0xC2 rx=4`；`0xEF` 的 `buf[3]` 条件为 `0xFFFF4DCF bit2`）；D600 另有旧命令 `0x22/0x25/0x27/0x28`（`0x2C` 是命令 `0x28` 的 `rx_len`，不是命令），D300 独有 `0xDB`。1.03 新增门控为 **`0xFFFF490F >= 3 && 0xFFFF4944 == 4`**（不是 `<3`）；其中 **`0xFFFF490F` = 命令 `0x40 (tx1,rx7)` 回读 `rx[0]`**（散写表 `0xBFCC1060`，写者 `0xbfc527c0` 循环 `0xbfc52a5c..7e`），D300 A 等价字段 **`0x0003F7F5`**（散写表 `0x0E66B4`，`0x0A8922..0x0A894A`）；`0xFFFF4944` 仅复位函数 `0xbfc50ab0` 清零（机身模式字）。
 13. **D300 A 移植挂接点已定**：`0x0A7180`（`0xC2` 构造前 10 B 独立指令）、`0x0A719A`（`0xE7` 前 12 B）；最大 `0xFF` 洞穴 `0x0F5A31..0x0F8000`（9,679 B，另有 3 处 ≥2.9 KB）。移植门控应以 `0x0003F7F5 >= 3`（`0x40.rx[0]`）叠加 `0xF1/0x26` 镜头标识位构造，不能照搬 `0x4944==4`。
+14. **`0xEF` 帧 `buf[0..6]` 最终核定（原待办 1/2 完成）**：`buf[1]` 由 `0xBFC51238`（`0xEA` 构造器，非 `0xE7`）计算；`buf[2]=buf[1]`；`buf[3]=(u8[0xFFFF4DCF]&4)?1:2`（D300 默认 `0x02`）；`buf[4]=u8[0xFFFF492C]`（D300 默认 `0x00`；`0xFFFF493E bit2`、`0xFFFF4FFF bit0` 只是构造过程中的状态字节位更新）；`buf[5]=u8[0xFFFF492D]` 经 `BFINS a3,v0,4,2`（TX19A 手册 B-34：`a3[4:2]←v0[2:0]`，不是 bit5:4）后清 bit0/bit1；`buf[6]=0`。`frbox d300-a` E2E：`0xF1.rx[7]=0x10`（0x3F7D3 bit4=1）→ `0x0A719A`，`buf=[E7,73], tx=2, rx=0, 0x3F803=0x73`；`rx[7]=0` 则 3 步跳 `0x0A8F52`，`buf/tx/rx=0`（详见 `docs/D300_AFP_export_v2_verification.md` §6 与导出 §4.9/§4.10）
 
 ---
 
@@ -53,8 +54,8 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 | `D600A_image_analysis.md` | **主线报告**：D600 A（TX19A）1.02→1.03 全镜像分析、D7100 A 对照、33 个共有改动函数、形态分类、D300 A 首轮、B 侧候选核对、TX19A 寻址/位操作/干净差分、门控与全局字段（§1–§18，含 §18 对 `0xFFFF490F` 写者的更正） |
 | `D600_AFP_diff_report.md` / `D600_cluster_analysis_report.md` / `D600_deep_semantics_addendum.md` | D600 B（FR 主控）差分、`0x170000–0x178000` 簇修正（实为存储卡/FAT）与 B 侧候选 |
 | `D300_lens_struct_verification.md` | D300 B `0x9F58D105` 镜头结构外部导出（v1）复核 + 引用点全为读者排查 |
-| `D300_AFP_export_v2_verification.md` | **D300 导出（v2/最新 360 行版）完整复核**：D300 B PTP 回调/同步表 `id=0x26`/写者/回调 0x12F40A、D300 A 与 D600 A 命令对照、0xEF 帧 4..6 字节与 EA 序列、勘误 E1–E10（门控 `490F>=3`、`0x2C` 非命令、漏列 `0xC8`、`0xEF` 常量 `0xFFFF4DCF`、bit6 门控、`0x490F` 写者=命令 0x40 rx[0] 等）及最新版 §4.4–§4.6 增量核对 |
-| `D300_AFP_emulator_export.md` / `D300_AFP_analysis_export_latest.md` | 外部导出原文存档（v1 9.3 KB / 最新 360 行 28.6 KB） |
+| `D300_AFP_export_v2_verification.md` | **D300 导出（v2→最新 376 行版）完整复核**：D300 B PTP 回调（门控 bit6）/同步表 `id=0x26`/写者/回调 0x12F40A、D300 A 与 D600 A 命令对照（23 旧 + 3 新：`0xB6/0xC8/0xEF`）、勘误 E1–E10（门控 `490F>=3`、`0x2C` 非命令、`0xEF` 常量 `0xFFFF4DCF` 等）、以及 §6 对第三版导出的增量核验：`0xEF` 帧 `buf[0..6]` 最终核定（`buf[2]=buf[1]`、`buf[4]=u8[0xFFFF492C]`、`buf[1]` 来自 `0xBFC51238`=`0xEA` 构造器、`buf[5]` 的 `BFINS a3,v0,4,2` 按 TX19A 手册 B-34 为 `a3[4:2]←v0[2:0]` 而非 bit5:4）与 `frbox d300-a` E2E 阴性/阳性结果一致性核对（两项原待办已完成） |
+| `D300_AFP_emulator_export.md` / `D300_AFP_analysis_export_prev346.md` / `D300_AFP_analysis_export_latest.md` | 外部导出原文存档（v1 9.3 KB / 同步前 346 行版 / 已同步修正的最新 376 行版） |
 
 ### data/
 

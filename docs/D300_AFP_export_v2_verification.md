@@ -169,7 +169,7 @@ bfc511a6 sb v0,0x0(v1)                ; v1 = buf+3
 ;   if bit0==0: jal 0xbfc4cb10; 若返回==1 → bset bit0 @0xFFFF4FFF 否则 bclr bit0
 ; a2 = [s0+0xC] = 0xFFFF492D（指针）；v1 = [s0+0x10] = 0xFFFF4828（指针）
 ; 条件读 [0xFFFF4828+0xB] / +0xC 的低 4 位（lbu+sll 28）等，决定 v0 = 6 或 4
-; lbu a3,0x0(a2); bfins a3,v0,4,2; sb a3,0x0(a2)  (BFINS 具体位域以 TX19A 手册为准)
+; lbu a3,0x0(a2); bfins a3,v0,4,2; sb a3,0x0(a2)  (BFINS 语义见 §6：a3[4:2] ← v0[2:0])
 ;   → 把 0xFFFF492D 字节的 bit4..5 写成 4 或 6，随后 bclr bit0/bit1 @0xFFFF492D
 ; buf[4] = byte(*r18)       （movr32 v0,r18; lbu; sb v0,0x4(s1)）
 ; buf[5] = byte[0xFFFF492D]  （写入上述 bfins 结果）
@@ -238,3 +238,40 @@ bfc511a6 sb v0,0x0(v1)                ; v1 = buf+3
   - 同时表地址笔误：应为 **`0xBFCBB32C`**（`0xBFCC0000-19668`），不是 `0xBFCCB32C`；`0xEF` 表同理应为 **`0xBFCBB014`**（`0xBFCC0000-20460`），不是 `0xBFCCB014`。
 - **E10（低）`0xBFC53574` 引用**：`0x493B` 地址载入在 `0xbfc53574`（`addiu v0,18747`），实际 `bext bit0` 在 `0xbfc5357a`；`0xBFC52954` 同理是 `addiu` 载入，实际位测试在 `0xbfc5295a`。
 - 新版仍保留 §2 的 E1（`<3`→`>=3`）、E2（`0x2C` 行）、E4（`4DB7`→`4DCF`，虽然 §4.4 行内已写 `4DCF`，§4.2 表仍是 `4DB7`）、E5（bit4 门控→bit6）等旧述；若新版继续迭代，可按本文件 §2/§5 直接逐条替换。
+
+
+---
+
+## 6. 第三版导出（346→376 行）增量校验：`0xEF` 帧最终核定、BFINS 语义与 `frbox` E2E
+
+> 对象：`D:/download/d300_afp_analysis_export.md`（复核时 346 行；已按本轮核验结果同步为 376 行，备份 `work/D300_AFP_analysis_export_before_sync.md`）。
+
+### 6.1 逐项核对结论（用户提供的新修正）
+
+| 断言 | 核对结果 |
+|---|---|
+| `buf[2] = buf[1]`（不是 `0xFFFF492D`） | ✅ `0xBFC51170 lbu v1,0x1(s1)` → `0xBFC51172 sb v1,0x2(s1)`（缓冲 `s1 = [0xBFCBB014] = 0xFFFF5528`） |
+| `buf[1] = u8[0xFFFF5529]`，由入口 `jal 0xBFC51238` 计算；**该函数是 `0xEA` 构造器而非 `0xE7`** | ✅ `0xBFC51238` 写 `buf[0]=0xEA`、`tx_len=2`、`rx_len=0`，`buf[1]` 取 `{0,2,3}`（`0xBFC512B2/CA/D2` 分支）；`0xFFFF5529` 即 `buffer(0xFFFF5528)+1`，就是 `buf[1]` 本身。D300 A 等价点 `0x0A7202` 已核对：`buf[0]=0xEA, tx=2, rx=0`，`buf[1]`（`0x4562D`）由 `0x0A7244..0x0A725C` 计算（0/2/3）。注：D300 `0x0A7202` 与 D600 `0xBFC51238` 结构相似但指令序列不同，不是字节级复制 |
+| `buf[3] = (u8[0xFFFF4DCF] & 4) ? 1 : 2`；`0xFFFF4DCF` 全镜像 0 处大端指针、仅 `0xBFC51192` 一处指令引用 | ✅ `btst bit2 @0xFFFF4DCF`（`0xBFC51198`）`btnez → li v0,1`，否则 `li v0,2`（`0xBFC5119E..A6`）；全镜像 `struct BE u32 0xFFFF4DCF` 命中 **0** 处，指令引用仅 `0xBFC51192 addiu v0,19919` 一处 |
+| `buf[4] = u8[0xFFFF492C]`（不是 `0xFFFF4FFF` 本身） | ✅ `0xBFC511A8 lw v0,0x4(s0)`（`[0xBFCBB014+4]=0xFFFF492C`）→ `0xBFC511AA mov32r s2,v0`；`0xBFC51222 movr32 v0,r18`（GPR18=`s2`）→ `0xBFC51224 lbu v0,0x0(v0)` → `0xBFC51226 sb v0,0x4(s1)` |
+| 伴随位更新1：`0xFFFF493E bit2` 由旧 `bit5` 置/清 | ✅ `s8=0xFFFF493E`；`0xBFC511B6 btst bit5` → `btnez` 时 `0xBFC511C4 bset bit2`，否则 `0xBFC511BE bclr bit2` |
+| 伴随位更新2：`0xFFFF4FFF bit0` 在 `旧 bit0==0 && 0xBFC4CB10()==1` 时置 1，否则清 0 | ✅ `0xBFC511CC btst bit0`；为 1 → `0xBFC511E6 bclr bit0`；为 0 → `0xBFC511D2 jal 0xBFC4CB10`，`cmpi 1`（`0xBFC511D8`）不等于 1 → 清 0，等于 1 → `0xBFC511E0 bset bit0`。**该两处是状态字节位更新，不是 `buf[4]` 的位域**（原消息把它们列在 `buf[4]` 下易误解，已在导出 §4.4 澄清） |
+| `buf[5] = u8[0xFFFF492D]`（`s0+0x0C`）；清 `bit1:0`；位域由 `bfins a3,v0,4,2` 写入；`v0=4/6` 依 `0xFFFF4FFF bit0` 与 `0xFFFF4828+0xB/0xC` 低4位 | ✅ 源字节/清位/`v0` 选择均一致；但 **位域范围需更正**：TX19A 手册 Appendix B-34（Datasheet p.316）规定 `BFINS ry, rx, bit2, bit1` 的操作为 `ry[bit2:bit1] ← rx[(bit2-bit1):0]`。故 `bfins a3,v0,4,2` 是 **`a3[4:2] ← v0[2:0]`**（3 位域 bits 4..2），**不是 bits 5..4**；写入值就是 `v0` 的低 3 位 `4(100)/6(110)`，之后 `bclr bit0/bit1`（`0xBFC5121E/220`），`bit7:5` 保留原值。`v0` 具体判定：若更新后 `0xFFFF4FFF bit0==1 → v0=4`；否则若 `[0xFFFF4828+0xB]&0xF==0 → v0=6`；否则若 `[0xFFFF4828+0xC]&0xF!=0 → v0=4`；否则 `v0=6` |
+| `buf[6] = 0x00` | ✅ `0xBFC5122C li v0,0` → `0xBFC5122E sb v0,0x6(s1)` |
+
+### 6.2 `frbox` `d300-a` E2E 结果的一致性核对（外部动态数据）
+
+- 静态链路全部对得上：`0xF1` 散射循环 `0x0A88CA..0x0A88F4`（`0x0A88CC ldi:8 0xF1`；表 `0x0E6720[7] = 0x0003F7D3`）→ `0x0A8F2A ldi:20 0x3F7D3,r0`、`0x0A8F2E btsth 0x10,@r0`（位掩码 `0x10` = **bit4**，原始字节 `89 10`）→ `bit4=0` 时 `0x0A8F30 beq 0x0A8F52` 直接返回；`bit4=1` 时 `0x0A8F32 ldi:20 0xA719A,r12; call:D @r12` 进入 `0xE7` 构造器。
+- 正向预置 `0x4561C=1, 0x3F81C=2, 0x3F0EB=4, 0x3F136=1`：`0xE7` 初值 `0x50`，`bit0=(0x4561C&1 && 0x3F81C&2)=1`、`bit1=(hword[0x3F136]!=0)=1`、`bit5=(0x3F0EB&4)!=0=1` → `0x50|0x01|0x02|0x20 = 0x73`，与动态结果 `0x3F803=0x73, buf=[0xE7,0x73], tx=2, rx=0` 完全一致。
+- 负向 `rx[7]=0x00`：`bit4=0`，`0x0A8F2A` 起 3 条指令即 `beq` 到 `0x0A8F52` 返回，不构造帧（保持 `buf=[0,0], tx=0, rx=0, 0x3F803=0`）——与静态分支一致。
+- 说明：具体步数（320 步等）与 `entered_0xA719A` 来自外部 `frbox` 运行，本地无该仿真器环境，未独立重跑；地址/表项/位域/结果数值均静态一致。
+
+### 6.3 对导出文件的同步（已完成）
+
+- 已直接更新 `D:/download/d300_afp_analysis_export.md`（376 行）：
+  - §2.2/§2.3/§2.5：位域门控统一为 **bit6 (`0x40`)**、`0xD0E2` 映射改为 bit5/4/3→out0/1/2、`0x12F40A` 镜像 bit6；
+  - §4.2：标题 2→3 条新增；`0x2C` 行改为 `0x22/0x25/0x27/0x28` 旧命令族说明（`0x2C` 为 `0x28` 的 `rx_len`）；`0xEF` 行门控改 `>=3`、常量改 `0xFFFF4DCF`、`buf[2]=buf[1]`；
+  - §4.4：`0xEF` 全帧逐字节重写（含 `0xBFCBB014` 表址、`0xBFC51238=0xEA`、`buf[2]=buf[1]`、`buf[4]=u8[0xFFFF492C]`、`buf[5]` 的 `a3[4:2]←v0[2:0]`、伴随位更新与 D300 默认策略）；`0xB6` 修正状态字节/轮询条件为 `0xFFFF5523`；
+  - §4.7：删除旧 `buf[2]=0xFFFF492D`/`buf[4]=0xFFFF4FFF` 误读，保留并复核 `0xFFFF48ED`/`0xF1.rx[7]`/`0x0A8F2A`/`0x0E6720`/`0x0E6788`/`0x0E67F8` 等验证结果；
+  - 新增 §4.9（`0xEF` 帧 `buf[0..6]` 最终表 + D300 策略）与 §4.10（`frbox` E2E 正/负向结果）；§5 把“原待办 1/2”标为已完成，后续仅剩默认策略实测与 stub 实现/CRC。
+- 产物：`work/D300_AFP_analysis_export_before_sync.md`（同步前备份）、`docs/D300_AFP_analysis_export_latest.md`（同步后存档）。
