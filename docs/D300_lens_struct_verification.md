@@ -55,3 +55,11 @@
 | `gh/out/d300b_sites105.txt` / `d300b_sites106.txt` | 各引用点 Ghidra FR 反汇编（±0x28/0x38） |
 | `gh/out/DisasSites.java` | 批量引用点反汇编脚本 |
 | `gh/out/d300b_17e_cluster.txt`、`d300b_21f_cluster.txt` | `0x17E1C0–0x17EA00`、`0x21F980–0x21FD80` 反汇编 |
+
+
+---
+
+## 5. v2 导出（`d300_afp_analysis_export (1).md`）复核后的更正（2026-12-18）
+
+- 0x9F58D105 的 PTP 镜头属性回调（0xD0E0..0xD0E6）有效性门控实际均为 **`btsth 0x40`（bit6）**，并非 bit4；0xD0E2 输出位映射为 bit5→out0、bit4→out1、bit3→out2；回调 0x12F40A 镜像的也是 bit6（不是 bit4）到 0x9F58D874 bit0。
+- 全量复核、命令表纠错（0x2C 非命令、漏列 0xC8、0xEF 常量应为 0xFFFF4DCF 等）见 `D300_AFP_export_v2_verification.md`。

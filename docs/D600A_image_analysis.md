@@ -251,7 +251,7 @@ bsdiff 会把布局变化切成很多 1–8 B 的"插入"，其中一部分只�
 - 新旧对齐：D600 1.03 `bfc590e8–bfc599c4`（773 条）vs 1.02 `bfc584a4–bfc58d04`（725 条），归一化助记符+操作数形状的 `SequenceMatcher` ratio=**0.686**。
 - **帧与数据流**：入口 `save 0x70,s0-s8`（旧版 `0x68`）；取全局状态块指针 `s5`（旧版偏移 -0x594c，新版 -0x4b08 → 全局区重排）；`type = byte[s5+0]`，只有 `type==2` 或 `type==3` 才继续，否则直接 `jrc ra` 返回（开头 2 个 `cmpi/bteqz`）。
 - **前半：两个结构体的逐字节"同步/合并"**：`a3=[s5+4]`、`a1=[s5+8]`，对 `a1+2..+0xd` 与 `a3+4..` 的对应字节做 `lbu v0/x(a3)` vs `lbu v1/y(a1)`，不同则 `lbu 0(x); sb 0(y)` 并 `li a2,1`（置"有变更"标志）。旧版只比较到 `a1+0xd` 一侧，**1.03 在同一段里新增/扩展了比较字段**（`a1+4,+5,+6,+7,+8,+9,+0xa,+0xb,+0xc,+0xd` 对 `a3+8,+9,+0xb,+0xc,+0xe,+0x16,+0x17,+0x18,+0x1a`），即同步字段表扩容。插入块 `bfc59140`(105B)、`bfc591cc`(81B) 全在这段。
-- **中段：状态块快照**：`bfc592f2–bfc59349`（88B 插入块）把 `s5+0x10..0x5c` 共 **19 个 dword** 连续弹出到栈帧槽（同时把 `s5+0x1c/0x24` 等保存），表现为一个多字段"控制/参数结构体"被拆包；随后在 `bfc592a8` 起比较 `byte[global+0x490f] < 3` 与 `byte[global+0x4944] == 4`（与 `bfc506c8` 内的判定条件相同），决定分支。
+- **中段：状态块快照**：`bfc592f2–bfc59349`（88B 插入块）把 `s5+0x10..0x5c` 共 **19 个 dword** 连续弹出到栈帧槽（同时把 `s5+0x1c/0x24` 等保存），表现为一个多字段"控制/参数结构体"被拆包；随后在 `bfc592a8` 起比较 `byte[global+0x490f] >= 3` 与 `byte[global+0x4944] == 4`（与 `bfc506c8` 内的判定条件相同；不等式更正见 `D300_AFP_export_v2_verification.md` §2 E1），决定分支。
 - **后段：1.03 新增字段**：
   - `bfc597bc`：`lw v0,0x70(s5)` → 新字段 0x70；
   - `bfc59862`：`lw v1,0x7c(s5)`；`lw a1,0x80(s5)`；若 `byte[a1+0xa] != 0` 则 `lbu 0x4bdb(v0)` 取值否则 `lbu 0(a1)` → 新字段 0x7c/0x80（0x80 是一个子结构指针）。
@@ -396,7 +396,7 @@ Ghidra 把 TX19A 的 MIPS16 扩展指令按标准 MIPS16e 解成 `addiu rX,-0xNN
 | RAM 地址 | 读（函数数） | 写（函数数） | 说明 |
 |---|---|---|---|
 | `0xFFFF4FAD` | 32 | 2 | 全 33 函数里 32 个读 — 最热的公共状态/模式位 |
-| `0xFFFF490F` | 19 | 0 | 只读；`<3` 判定（模式/状态码） |
+| `0xFFFF490F` | 19 | 0 | 只读；`>=3` 判定（模式/状态码；与 `4944==4` 共同构成门控） |
 | `0xFFFF4944` | 20 | 1 | 只读为主；`==4` 判定 |
 | `0xFFFF4FE6` | 12 | 1 | 读为主 |
 | `0xFFFF551D` / `0xFFFF551E` | 1–2 | **16 / 15** | 多函数写 — 写入型共享输出字节 |
@@ -511,14 +511,14 @@ D600 A 的 MIPS16 反汇编里有约 13% 指令被 Ghidra 标成 `<undecoded>`�
 
 → `0xFFFF490F` 在 A 镜像 MIPS16 代码（含全部位操作）里确实**没有任何写入**；`0xFFFF4944` 只有复位函数写；两者都主要靠外部（B 主控/共享内存）或更间接路径更新。
 
-### 17.3 干净差分：1.03 新增的 "490F<3 && 4944==4" 门控
+### 17.3 干净差分：1.03 新增的 "490F>=3 && 4944==4" 门控（不等式已更正）
 用 `work/tx19a_diff.py` 对 33 个共有改动函数做 old↔new（old twin 在 `[new-0x1800, new+0x200]` 内按 4-gram dice 选）指令级对齐（`work/a_clean_diffs.txt`，141 块如 bfc590e8）。
 
 **最突出的重复模式**：1.03 中 **14 个函数**在入口处新增了同一段判定（1.02 中**没有任何函数**同时读这两个字段）：
 ```
-lbu v0,0x490f ; sltiu v0,3 ; btnez  legacy
-lbu v0,0x4944 ; cmpi v0,4   ; btnez  legacy
-→ 进入 AF-P 新路径
+lbu v0,0x490f ; sltiu v0,3 ; btnez  legacy   ; MIPS16e: sltiu T=1 iff 490F<3；btnez 在 T!=0 时跳 legacy
+lbu v0,0x4944 ; cmpi v0,4   ; btnez  legacy   ; cmpi T=v0^4；btnez 在 4944!=4 时跳 legacy
+→ 进入 AF-P 新路径（等价于 490F >= 3 && 4944 == 4；详见 D300_AFP_export_v2_verification.md §2 E1）
 ```
 这 14 个函数：`bfc263d0 / bfc274e4 / bfc2897c / bfc28d10 / bfc29340 / bfc2a848 / bfc3cf8c / bfc3d45c / bfc506c8 / bfc50f70 / bfc50ffc / bfc52e7c / bfc590e8 / bfc6eb64`。
 （1.02 里 490F 只是被读出来当状态字节：复制到状态结构 +0x1d（bfc3c418）、与 48F6 拼 16 位写 0x5570（bfc51f04）、bfc7fc68 里 `==0` 判断。）
@@ -543,3 +543,16 @@ lbu v0,0x4944 ; cmpi v0,4   ; btnez  legacy
 | `work/tx19a_census.py` | 含 TX 位操作的符号执行普查（`d600a_events103.pkl`、`d600a_census8.pkl`） |
 | `work/tx19a_funcs.py` | 用 `tx19a_dis` 重建干净反汇编并缓存（`d600a_dis103.pkl`） |
 | `work/tx19a_diff.py` | 33 个共有函数 old↔new 干净指令差分（输出 `work/a_clean_diffs.txt`） |
+
+
+---
+
+## 18. 后续更正（对 §15/§17“0xFFFF490F 无写者”的修订）
+
+> 出自后续对外部导出 `d300_afp_analysis_export (1).md` 的复核（详见 `D300_AFP_export_v2_verification.md` §5.2）。
+
+- `0xFFFF490F` **并非无写者**：此前 `a_resolve3/4.py` 的符号执行只跟踪了直接/单层指针表，对“循环内按索引从表取指针再散写”的 scatter 模式漏报。
+- 真实写者：函数 `0xbfc527c0`（33 个共有改动函数之一）的 `0x40` 回读分支 `0xbfc52a5c..0xbfc52a7e`：`lw v0,0x1060(a3)`（表 `0xBFCC1060`，a3=0xBFCC0000+idx*4）→ `lbu v1,(rxbuf+i)` → `sb v1,0x0(v0)`。表首项为 `0xFFFF490F`，即 **`0xFFFF490F = 命令 0x40 (tx=1,rx=7) 回读的 rx[0]`**（镜头响应字节，不是 B 侧私有模式字）。
+- D300 A 的 1:1 等价字段为 `0x0003F7F5`：`0x0A8922` 起判命令 `0x40`，`0x0A8932..0x0A894A` 循环用表 `0x0E66B4` = `[3F7F5,3F7F6,3F7F7,3F7F8,3F7F9,3F7FA,4566E,3F7CC,…]` 散写 `rx[0..6]`。
+- `0xFFFF493D / 0xFFFF493E / 0xFFFF4FAD / 0xFFFF4944` 等其余字段的写者统计不受此影响（`0xFFFF4944` 仍仅 `0xbfc50ab0` 写）。
+- 结论修订：1.03 新增的 `490F >= 3 && 4944 == 4` 门控中，**`490F` 是“镜头 0x40 应答字节 >=3”**，`4944` 是机身模式/状态字节；移植到 D300 A 时可对应 `0x3F7F5 >= 3` 加机身模式位（若 D300 无对应 0x4944 语义需按 `D300_AFP_export_v2_verification.md` §5 的相关核对结论处理）。
