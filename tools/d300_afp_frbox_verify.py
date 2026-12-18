@@ -12,7 +12,10 @@ to drive the real D300 A firmware code paths:
     for 0xC2, 0x0E6720 for 0xF1, ...).
   * 0xF1.rx[7]=0x10 -> 0x3F7D3 bit4 -> 0x0A8F10 gate -> 0x0A719A (E7/EF hook).
   * 0x40.rx[0] -> 0x3F7F5 (the D300 1:1 equivalent of D600 0xFFFF490F) >= 3
-    selects the AF-P stubs.
+    AND 0x3F824 (D300 1:1 equivalent of D600 0xFFFF4944) == 4 selects the
+    AF-P stubs.  0x3F824 is produced by real firmware commit logic: after the
+    0x40 read-back, 0x0A9892 sets 0x45624=0x45669=4 and 0x0A82E2 copies
+    0x45624 -> 0x45669 -> 0x3F824 (D600: 0xbfc52590 copies 5565 -> 4944).
 
 Run:  python d300_afp_frbox_verify.py [--frbox PATH] [--json OUT]
 """
@@ -63,7 +66,20 @@ def ef_frame(r):
     }
 
 
-def run_ef_scenario(sim, rx40, c2_bytes=None, f1_rx7=0x10, pre=None):
+def arm_afp_commit(r):
+    """Real firmware commit after a 0x40 read-back response.
+
+    In the main loop 0x0A9892 sets 0x45624=4 / 0x45669=4 after the 0x40
+    scatter; the real commit function 0x0A82E2 then copies
+    0x45624 -> 0x45669 -> 0x3F824 (D600: 0xbfc52590 copies 5565 -> 4944).
+    Here we emulate the 0x0A9892 state assignment and run the real 0x0A82E2.
+    Returns the committed 0x3F824 byte."""
+    sb(r, 0x45624, 4)
+    r.run(0x0A82E2, max_steps=20000)
+    return gb(r, 0x3f824)
+
+
+def run_ef_scenario(sim, rx40, c2_bytes=None, f1_rx7=0x10, pre=None, arm=True):
     """0x40/C2/F1 real responses, then 0x0A8F10 gate -> 0x0A719A."""
     r = sim.fresh(stubs={0x0A8F58, 0x0A7F10})
     respond(r, 0x40, [rx40, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66])
@@ -71,12 +87,16 @@ def run_ef_scenario(sim, rx40, c2_bytes=None, f1_rx7=0x10, pre=None):
     respond(r, 0xC2, c2_bytes or [0x60, 0x60, 0x01, 0x05])
     respond(r, 0xF1, [0] * 7 + [f1_rx7] + [0] * 18)
     state_f1_bit4 = gb(r, 0x3f7d3)
+    state_3f824_pre = gb(r, 0x3f824)
+    state_3f824 = arm_afp_commit(r) if arm else state_3f824_pre
     for a, v in (pre or [(0x4561c, 1), (0x3f81c, 2), (0x3f0eb, 4), (0x3f136, 1)]):
         sb(r, a, v)
     r.run(0x0A8F10, max_steps=50000, stop_pcs={0x0A8F3A})
     out = ef_frame(r)
     out.update({
         'gate_byte_3F7F5': state_after_40,
+        'state_3F824_pre': state_3f824_pre,
+        'state_3F824': state_3f824,
         'F1_bit4_3F7D3': state_f1_bit4,
         'stop_reason': r.ret_reason,
     })
@@ -123,25 +143,37 @@ def main():
           f"buf={[hex(x) for x in b['buf']]} tx={b['tx_len']} rx={b['rx_len']} (buf[1] non-zero)")
 
     c = run_ef_scenario(sim, 0x02)
-    check('EF_gate_below3_falls_back_to_E7',
-          c['buf'][0] == 0xE7 and c['tx_len'] == 2 and c['rx_len'] == 0,
-          f"rx0=0x02 -> buf={[hex(x) for x in c['buf']]} tx={c['tx_len']} rx={c['rx_len']}")
+    check('EF_gate_rx0_below3_falls_back_to_E7',
+          c['buf'][0] == 0xE7 and c['tx_len'] == 2 and c['rx_len'] == 0
+          and c['state_3F824'] == 0x04,
+          f"rx0=0x02 (3F824=0x04) -> buf={[hex(x) for x in c['buf']]} tx={c['tx_len']} rx={c['rx_len']}")
 
     d = run_ef_scenario(sim, 0x03)
     check('EF_gate_boundary_3_selects_EF',
           d['buf'][0] == 0xEF and d['buf'][3] == 0x02 and d['buf'][4] == 0x00
-          and d['buf'][5] == 0x18 and d['tx_len'] == 7 and d['rx_len'] == 0,
-          f"rx0=0x03 -> buf={[hex(x) for x in d['buf']]} tx={d['tx_len']} rx={d['rx_len']}")
+          and d['buf'][5] == 0x18 and d['tx_len'] == 7 and d['rx_len'] == 0
+          and d['state_3F824_pre'] == 0x00 and d['state_3F824'] == 0x04,
+          f"rx0=0x03, 3F824 {d['state_3F824_pre']:#x}->{d['state_3F824']:#x} -> "
+          f"buf={[hex(x) for x in d['buf']]} tx={d['tx_len']} rx={d['rx_len']}")
+
+    e = run_ef_scenario(sim, 0x04, arm=False)
+    check('EF_gate_state_3F824_not4_falls_back_to_E7',
+          e['buf'][0] == 0xE7 and e['tx_len'] == 2 and e['rx_len'] == 0
+          and e['gate_byte_3F7F5'] == 0x04 and e['state_3F824'] == 0x00,
+          f"rx0=0x04, 3F824=0x00 -> buf={[hex(x) for x in e['buf']]} tx={e['tx_len']} rx={e['rx_len']}")
 
     # --- T2: C2/C8 constructor hook ---
-    for gate, exp0, exptx, exprx, tag in [(0x02, 0xC2, 1, 4, 'C2_gate_below3'),
-                                          (0x03, 0xC8, 1, 8, 'C8_gate_true')]:
+    for g1, g2, exp0, exptx, exprx, tag in [
+            (0x02, 0x04, 0xC2, 1, 4, 'C2_gate_rx0_below3'),
+            (0x04, 0x00, 0xC2, 1, 4, 'C2_gate_state_3F824_not4'),
+            (0x03, 0x04, 0xC8, 1, 8, 'C8_gate_true')]:
         r = sim.fresh()
-        sb(r, 0x3f7f5, gate)
+        sb(r, 0x3f7f5, g1)
+        sb(r, 0x3f824, g2)
         r.run(0x0A7180, max_steps=20000)
         got = (gb(r, 0x4562c), gb(r, 0x45622), gb(r, 0x45623))
         check(tag, got == (exp0, exptx, exprx),
-              f"gate={gate:#04x} -> buf0={got[0]:#04x} tx={got[1]} rx={got[2]}")
+              f"3F7F5={g1:#04x} 3F824={g2:#04x} -> buf0={got[0]:#04x} tx={got[1]} rx={got[2]}")
 
     # --- T3: C8 read-back scatter (real response path) ---
     r = sim.fresh()
@@ -165,10 +197,13 @@ def main():
           f"orig 3F812={gb(r0, 0x3f812):#x} 45680={gb(r0, 0x45680):#x}")
 
     # --- T4: B6 stub via 0x0A6A30 mode r4=4 ---
-    for gate, tag, exp_b6 in [(0x02, 'B6_gate_below3_no_frame', False),
-                              (0x03, 'B6_gate_true_frame', True)]:
+    for g1, g2, tag, exp_b6 in [
+            (0x02, 0x04, 'B6_gate_rx0_below3_no_frame', False),
+            (0x03, 0x00, 'B6_gate_state_3F824_not4_no_frame', False),
+            (0x03, 0x04, 'B6_gate_true_frame', True)]:
         r = sim.fresh(stubs={0x0A8F10, 0x0A8F58, 0x0A7F10})
-        sb(r, 0x3f7f5, gate)
+        sb(r, 0x3f7f5, g1)
+        sb(r, 0x3f824, g2)
         sb(r, 0x45667, 0)               # skip the 0x45667 delay branch
         r.cpu.r[4] = 4                  # 0x0A6A30 mode r4==4
         r.run(0x0A6A30, max_steps=20000, stop_pcs={0x0A6B64})
@@ -179,7 +214,7 @@ def main():
         else:
             ok = frm == (0, 0, 0, 0, 0) and '0xa8f10' in stub_calls
         check(tag, ok,
-              f"gate={gate:#04x} buf={[hex(x) for x in frm[:3]]} tx={frm[3]} rx={frm[4]} "
+              f"3F7F5={g1:#04x} 3F824={g2:#04x} buf={[hex(x) for x in frm[:3]]} tx={frm[3]} rx={frm[4]} "
               f"stub_calls={stub_calls} stop={r.ret_reason}")
 
     # --- T5: integrated 0x0A6A30 r4=4 flow: B6 -> 0x0A8F10 -> EF ---
@@ -187,6 +222,8 @@ def main():
     respond(r, 0x40, [0x04, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66])
     respond(r, 0xC2, [0x60, 0x60, 0x01, 0x05])
     respond(r, 0xF1, [0] * 7 + [0x10] + [0] * 18)
+    committed = arm_afp_commit(r)       # 3F824 = 4 via real 0x0A82E2 commit
+    assert committed == 0x04, hex(committed)
     for a, v in [(0x4561c, 1), (0x3f81c, 0x0A), (0x3f0eb, 4), (0x3f136, 1), (0x45667, 0)]:
         sb(r, a, v)
     r.cpu.r[4] = 4
@@ -199,15 +236,17 @@ def main():
           buf0_seq[:3] == [0xB6, 0xEA, 0xEF]
           and out['buf'] == [0xEF, 0x03, 0x03, 0x02, 0x00, 0x18, 0x00]
           and out['tx_len'] == 7 and out['rx_len'] == 0,
-          f"buf[0] write seq={[hex(x) for x in buf0_seq]} final={[hex(x) for x in out['buf']]} "
-          f"tx={out['tx_len']} rx={out['rx_len']}")
+          f"3F824={committed:#x} buf[0] write seq={[hex(x) for x in buf0_seq]} "
+          f"final={[hex(x) for x in out['buf']]} tx={out['tx_len']} rx={out['rx_len']}")
 
     # --- T6: gate-false regressions vs stock image (non-stack RAM must match) ---
-    def _run_e7_state(image, rx40):
+    def _run_e7_state(image, rx40, arm=False):
         rr = sim.Runner(image, 0x80000, depth_limit=12, stubs={0x0A8F58, 0x0A7F10})
         respond(rr, 0x40, [rx40, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66])
         respond(rr, 0xC2, [0x60, 0x60, 0x01, 0x05])
         respond(rr, 0xF1, [0] * 7 + [0x10] + [0] * 18)
+        if arm:
+            arm_afp_commit(rr)
         for a, v in [(0x4561c, 1), (0x3f81c, 2), (0x3f0eb, 4), (0x3f136, 1)]:
             sb(rr, a, v)
         rr.run(0x0A8F10, max_steps=50000, stop_pcs={0x0A8F3A})
@@ -231,11 +270,31 @@ def main():
         rr.run(0x0A7180, max_steps=20000)
         return rr
 
+    # gate2-false (rx0=0x04 but 3F824=0) must also replay stock E7 path
+    pa2 = _run_e7_state(rom, 0x04, arm=False)
+    oa2 = _run_e7_state(orig, 0x04, arm=False)
+    dd3 = _nonstack_diff(pa2, oa2)
+    check('regression_E7_gate2_false_matches_stock', not dd3,
+          f'rx0=0x04, 3F824=0x00; non-stack RAM diff addresses={[hex(x) for x in dd3[:8]]} ({len(dd3)})')
+
+    def _run_c2_state2(image, g1, g2):
+        rr = sim.Runner(image, 0x80000, depth_limit=12)
+        sb(rr, 0x3f7f5, g1)
+        sb(rr, 0x3f824, g2)
+        rr.run(0x0A7180, max_steps=20000)
+        return rr
+
     pc_ = _run_c2_state(rom, 0x02)
     oc_ = _run_c2_state(orig, 0x02)
     dd2 = _nonstack_diff(pc_, oc_)
     check('regression_C2_fallback_matches_stock', not dd2,
           f'non-stack RAM diff addresses={[hex(x) for x in dd2[:8]]} ({len(dd2)})')
+
+    pc2 = _run_c2_state2(rom, 0x04, 0x00)
+    oc2 = _run_c2_state2(orig, 0x04, 0x00)
+    dd4 = _nonstack_diff(pc2, oc2)
+    check('regression_C2_gate2_false_matches_stock', not dd4,
+          f'3F7F5=0x04, 3F824=0x00; non-stack RAM diff addresses={[hex(x) for x in dd4[:8]]} ({len(dd4)})')
 
     results['fails'] = fails
     open(args.json, 'w', encoding='utf-8').write(json.dumps(results, ensure_ascii=False, indent=2))

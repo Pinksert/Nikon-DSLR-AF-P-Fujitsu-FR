@@ -15,10 +15,13 @@ Layout of the stub area (VA = BASE_A + file_off):
              0xC2/0xC8 scatter dispatcher (hooked at 0x0A8864)
              B6 stub (replaces the 0x0A8F10 call at 0x0A6B5E)
 
-AF-P gate used by the stubs (D300 has no 0xFFFF4944 equivalent):
-    u8[0x3F7F5] >= 3
-where 0x3F7F5 is the D300 1:1 equivalent of D600 0xFFFF490F = 0x40.rx[0]
-(written by the real 0x40 read-back scatter table 0x0E66B4).
+AF-P gate used by the stubs (1:1 equivalent of D600 1.03's
+`u8[0xFFFF490F] >= 3 && u8[0xFFFF4944] == 4`):
+    u8[0x3F7F5] >= 3 && u8[0x3F824] == 4
+where 0x3F7F5 is D300's equivalent of D600 0xFFFF490F = 0x40.rx[0]
+(scatter table 0x0E66B4[0]), and 0x3F824 is D300's equivalent of D600
+0xFFFF4944 (committed state committed by 0x0A82E2 from 0x45669=0x45624
+after the 0x40 read-back handler; D600: 0xbfc52590 copies 0x5565->0x4944).
 
 EF default strategy (D300 has no 0xFFFF4DCF / 0xFFFF492C / 0xFFFF492D):
     buf[0]=0xEF, buf[1]=EA-ctor result (0x0A7202), buf[2]=buf[1],
@@ -54,7 +57,8 @@ EA_CTOR = 0x0A7202
 BUF = 0x4562C
 TX_LEN = 0x45622
 RX_LEN = 0x45623
-GATE_BYTE = 0x3F7F5      # = 0x40.rx[0] (table 0x0E66B4[0])
+GATE_BYTE = 0x3F7F5      # = 0x40.rx[0] (table 0x0E66B4[0])  <-> D600 0xFFFF490F
+GATE_STATE = 0x3F824     # committed mode byte               <-> D600 0xFFFF4944
 C8_TABLE_VA = CAVE_VA
 C8_SLOTS = [0x45680, 0x45681, 0x45682, 0x45683]  # new slots for rx[4..7]
 
@@ -171,9 +175,13 @@ def build_stubs(orig):
     asm.label('ef_stub')
     asm.ld_r(12)                         # restore r12 saved by trampoline
     asm.ldi20(1, GATE_BYTE)
-    asm.ldub(1, 0)                       # r0 = u8[0x3F7F5]
+    asm.ldub(1, 0)                       # r0 = u8[0x3F7F5] (0x40.rx[0])
     asm.cmpi(3, 0)
     asm.blt('ef_fallback')
+    asm.ldi20(1, GATE_STATE)
+    asm.ldub(1, 0)                       # r0 = u8[0x3F824] (committed mode byte)
+    asm.cmpi(4, 0)
+    asm.bne('ef_fallback')
     # gate true -> EF frame
     asm.st_rp()                          # save caller RP around EA ctor call
     asm.ldi20(12, EA_CTOR)
@@ -221,6 +229,10 @@ def build_stubs(orig):
     asm.ldub(1, 0)
     asm.cmpi(3, 0)
     asm.blt('c2_fallback')
+    asm.ldi20(1, GATE_STATE)
+    asm.ldub(1, 0)
+    asm.cmpi(4, 0)
+    asm.bne('c2_fallback')
     # gate true -> C8 frame (tx=1, rx=8)
     asm.ldi20(12, BUF)
     asm.ldi8(0, 0xC8)
@@ -271,6 +283,10 @@ def build_stubs(orig):
     asm.ldub(1, 0)
     asm.cmpi(3, 0)
     asm.blt('b6_skip')
+    asm.ldi20(1, GATE_STATE)
+    asm.ldub(1, 0)
+    asm.cmpi(4, 0)
+    asm.bne('b6_skip')
     asm.ldi20(12, BUF)
     asm.ldi8(0, 0xB6)
     asm.stb(12, 0)                       # buf[0]=0xB6
