@@ -22,6 +22,10 @@
 7. **D300 移植结论**：D300 A（512 KB FR，1.11）与 D300 B（7 MB FR，1.11）均为富士通 FR + Softune REALOS/FR；与 TX19A 指令集不兼容，**AF-P 逻辑不能二进制移植，必须按功能在 FR 上重写**。已给出 D300 固件注入方案（A/B 基址、安全洞穴、10 B 跳板、CRC-16 重算、`d300_patch.py`）。
 8. **D300 A 首轮**：799 个 Ghidra 函数（`0x8096a–0xfecc4`），全量反汇编 213,657 条，`int 0x40`（REALOS 系统调用）1001 处；直接位操作 `0x3f8xx / 0x41cxx` 等控制寄存器；最大函数 `0x0a25e2`（5344 B）、`0x0b6d66`（4094 B）。
 9. **TX19A 寻址破解**：Ghidra 把 4 字节 `addiu rX,-0xNNNN` 当成了 addiu，实际是 `LUI rX,0xNNNN`（高 16 位）。据此还原出 D600 A 的三段地址空间：Flash `0xBFC00000+`（代码+ROM 指针表 `0xBFCB7xxx–BBxxx`）、RAM `0xFFFF0000` 段（全局状态块 `0xFFFF48xx–0xFFFF56xx`，栈顶 `0xFFFFFFE0`）、外设 `0xFF00xxxx`。33 个共有函数都以 ROM 指针表（表中条目为 `0xFFFFxxxx` RAM 指针）为入口，共享读取 `0xFFFF4FAD`(32 函数)/`0xFFFF490F`(19)/`0xFFFF4944`(20)，并向 `0xFFFF551D/551E`(16/15 函数) 写共享状态。
+10. **TX19A 扩展指令补齐**：Ghidra 对约 13% 指令输出 `<undecoded>`（`0x1F` SPECIAL 组 `btst/bclr/bset/bins/bext` 内存位操作、`0x1C` RRR、`0x1D` RR 组）；移植 IDA 插件规则得到 `tx19a_dis.py`。SPECIAL 16 位形式的基址寄存器固定是 **r30=s8/fp**，编译器用 `mov32r s8,rX` 装指针后做内存位读写——这解释了 `0xFFFF493E` 等字段此前“无字面偏移访问”的现象（实为 `bext bit3,0(s8)`）。
+11. **D300 B 镜头属性链 ↔ 同步表（外部导出静态复核通过）**：PTP `0xD0E0..0xD0E6` 七个镜头属性回调对应表项 123..129（`0x1CAE6C`，206 项）；有效性门控实际全部为 **`btsth 0x40`（`0x9F58D105` bit6）**，`0xD0E2` 由 bit5/bit4/bit3 组装输出 bit0/1/2（`LensID∈{64,95,9B,9D}` 时 `&0xFD`）。A↔B 同步：表1 `0x1CA778[37]=0x1CA934` 与表2 `0x1BC020[38]=0x1BC280` 均登记 `id=0x26 → 0x9F58D105, len=0x1E`，表驱动写者 `0x12E412..0x12E45C`（逆序拷贝写点 `0x12E45A`），回调 `0x12F40A` 比对/镜像 bit6 并置 `0x9F58DEE4=1`。
+12. **D300 A ↔ D600 A 1.03 F 卡口镜头协议 1:1 对齐**：总线/引擎 `0x0A944C..0x0A95EE`（`0x0562/0x0566` 串行控制/数据），缓冲 `0x4562C/22/23/25/26/27` ↔ `0xFFFF5528/551D/551E`；**23 条旧命令**的 `tx_len/rx_len` 全部逐条核对一致（`d300a_command_table.tsv`）。D600 1.03 真正新增 **`0xB6`、`0xC8`、`0xEF` 三条**（`0xC8` 由 `0xbfc50fa4` 按 `r6==1` 生成、`rx=8`，否则 `0xC2 rx=4`；`0xEF` 的 `buf[3]` 条件为 `0xFFFF4DCF bit2`）；D600 另有旧命令 `0x22/0x25/0x27/0x28`（`0x2C` 是命令 `0x28` 的 `rx_len`，不是命令），D300 独有 `0xDB`。1.03 新增门控为 **`0xFFFF490F >= 3 && 0xFFFF4944 == 4`**（不是 `<3`）；其中 **`0xFFFF490F` = 命令 `0x40 (tx1,rx7)` 回读 `rx[0]`**（散写表 `0xBFCC1060`，写者 `0xbfc527c0` 循环 `0xbfc52a5c..7e`），D300 A 等价字段 **`0x0003F7F5`**（散写表 `0x0E66B4`，`0x0A8922..0x0A894A`）；`0xFFFF4944` 仅复位函数 `0xbfc50ab0` 清零（机身模式字）。
+13. **D300 A 移植挂接点已定**：`0x0A7180`（`0xC2` 构造前 10 B 独立指令）、`0x0A719A`（`0xE7` 前 12 B）；最大 `0xFF` 洞穴 `0x0F5A31..0x0F8000`（9,679 B，另有 3 处 ≥2.9 KB）。移植门控应以 `0x0003F7F5 >= 3`（`0x40.rx[0]`）叠加 `0xF1/0x26` 镜头标识位构造，不能照搬 `0x4944==4`。
 
 ---
 
@@ -46,8 +50,11 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 | `D600_AFP_diff_report.md` | D600 1.02→1.03（AF-P + AF-P DX 引入版）架构确认与 bsdiff 差分总览 |
 | `D600_cluster_analysis_report.md` | D600 B `0x170000–0x178000` 簇函数分类（SAME/MOD/NEW）与 D300↔D600 指纹匹配 |
 | `D600_deep_semantics_addendum.md` | 簇语义拆解修正：该簇实为存储卡/FAT 模块；列出更像 AF-P 的 B 侧新插入候选 |
-| `D600A_image_analysis.md` | **主线报告**：D600 A（TX19A）1.02→1.03 全镜像分析、D7100 A 对照、33 个共有改动函数、形态分类、D300 A 首轮、B 侧候选核对、TX19A 全局寻址与 RAM/ROM 指针表（§1–§14） |
+| `D600A_image_analysis.md` | **主线报告**：D600 A（TX19A）1.02→1.03 全镜像分析、D7100 A 对照、33 个共有改动函数、形态分类、D300 A 首轮、B 侧候选核对、TX19A 寻址/位操作/干净差分、门控与全局字段（§1–§18，含 §18 对 `0xFFFF490F` 写者的更正） |
 | `D600_AFP_diff_report.md` / `D600_cluster_analysis_report.md` / `D600_deep_semantics_addendum.md` | D600 B（FR 主控）差分、`0x170000–0x178000` 簇修正（实为存储卡/FAT）与 B 侧候选 |
+| `D300_lens_struct_verification.md` | D300 B `0x9F58D105` 镜头结构外部导出（v1）复核 + 引用点全为读者排查 |
+| `D300_AFP_export_v2_verification.md` | **D300 导出（v2/最新 360 行版）完整复核**：D300 B PTP 回调/同步表 `id=0x26`/写者/回调 0x12F40A、D300 A 与 D600 A 命令对照、0xEF 帧 4..6 字节与 EA 序列、勘误 E1–E10（门控 `490F>=3`、`0x2C` 非命令、漏列 `0xC8`、`0xEF` 常量 `0xFFFF4DCF`、bit6 门控、`0x490F` 写者=命令 0x40 rx[0] 等）及最新版 §4.4–§4.6 增量核对 |
+| `D300_AFP_emulator_export.md` / `D300_AFP_analysis_export_latest.md` | 外部导出原文存档（v1 9.3 KB / 最新 360 行 28.6 KB） |
 
 ### data/
 
@@ -62,7 +69,9 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 | `d300a_regions.tsv` | D300 A 按 `st rp,@-r15` 序言重建的区域（供调用图/外设聚类参考） |
 | `d300_inrange_vs_d600.tsv` | D300 `0x170000–0x179000` 函数 vs D600 B 的指纹匹配 |
 | `d600a_globals.tsv` | 33 个共有函数的 ROM 指针表地址与 RAM 地址解析清单（LUI/ADDIU 复原） |
-| `a_clean_diffs.txt` | 33 个共有函数 1.02↔1.03 干净反汇编差分（含新增 `490F<3 && 4944==4` 门控与各新路径） |
+| `a_clean_diffs.txt` | 33 个共有函数 1.02↔1.03 干净反汇编差分（含新增 `490F>=3 && 4944==4` 门控与各新路径；旧文档中 `<3` 为误读，已更正） |
+| `d300a_command_table.tsv` | D300 A 23 条 F 卡口命令 × 构造点（cmd/tx/rx 存储 PC）× tx_len / rx_len（自动提取 + 反汇编核对） |
+| `d600a_103_command_table.tsv` | D600 A 1.03 全部 31 个 `buf[0]` 写入（29 条带 tx/rx 的命令 + `0x11/0x14` 状态写）× 构造点/长度/1.02 是否存在/v2 导出逐行核对结果 |
 
 ### tools/
 
@@ -88,8 +97,6 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 | `ghidra_scripts/DisasRange.java` / `DumpFuncs.java` / `DumpFuncInsns.java` / `DumpRange.java` / `DumpStrings.java` | FR/MIPS 定向反汇编、函数清单、函数指令导出、字符串导出 |
 
 ---
-
-10. **TX19A 扩展指令补齐**：Ghidra 对约 13% 指令输出 `<undecoded>`（`0x1F` SPECIAL 组 `btst/bclr/bset/bins/bext` 内存位操作、`0x1C` RRR、`0x1D` RR 组）；移植 IDA 插件规则得到 `tx19a_dis.py`。SPECIAL 16 位形式的基址寄存器固定是 **r30=s8/fp**，编译器用 `mov32r s8,rX` 装指针后做内存位读写——这解释了 `0xFFFF493E` 等字段此前“无字面偏移访问”的现象（实为 `bext bit3,0(s8)`）。
 
 ## 三、复现环境
 
