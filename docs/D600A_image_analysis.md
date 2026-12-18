@@ -428,7 +428,7 @@ Ghidra 把 TX19A 的 MIPS16 扩展指令按标准 MIPS16e 解成 `addiu rX,-0xNN
 | RAM 地址 | 读（总次/函数数） | 写（总次/函数数） | 写者函数 |
 |---|---|---|---|
 | `0xFFFF490F` | 27 / 20 | **0 / 0** | 无（本 A 镜像内无可解析的直接/间接写者） |
-| `0xFFFF4944` | 27 / 25 | 1 / 1 | **`0xbfc50ab0`**（33 个共有改动函数之一！） |
+| `0xFFFF4944` | 27 / 25 | 1 / 1 | `0xbfc50ab0`（33 个共有改动函数之一）；**修正（§19）**：另有 `0xbfc526e0 sb v0,0(v1)`（`v1=[0xBFCBB20C+0x1C]=0xFFFF4944`）从 `u8[0xFFFF5565]` 拷贝写入 |
 | `0xFFFF4FAD` | 55 / 45 | 7 / 4 | `0xbfc6e6d4`、`0xbfc6ebf8`、`0xbfc6ed24`、`0xbfc6eeb0`（均未改动） |
 | `0xFFFF4FE6` | 36 / 18 | 10 / 6 | `0xbfc75f28`、`0xbfc75ff8`、`0xbfc760ec`、`0xbfc79578`、`0xbfc7a154`、`0xbfc79f50` |
 | `0xFFFF551D` | 2 / 2 | 19 / 18 | 主要为 `0xbfc50ed0`、`0xbfc50f70`、`0xbfc5115c`…`0xbfc51cxx` 簇（0x50xxx–0x51xxx 一连串 handler） |
@@ -500,16 +500,18 @@ D600 A 的 MIPS16 反汇编里有约 13% 指令被 Ghidra 标成 `<undecoded>`�
 - 生成 `work/d600a_dis103.pkl`（3270 函数 / 263,136 条）与 `work/d600a_dis102.pkl`（3261 函数 / 263,597 条）——都用 `tx19a_dis.decode` 从已知函数起点顺序解码，不再有 `<undecoded>`。
 
 ### 17.2 含位操作的 RAM 读写普查（`work/tx19a_census.py`）
-事件 38,464 条（旧版只统计 sb/sw/lb/lw；现加入 `btst/bext`=读、`bclr/bset/bins`=读-改-写，且基址 s8 由 `mov32r s8,rX` 追踪）。
+事件 43,050 条（修正 `movfp`/`movr32` 解码后重跑；加入 `btst/bext`=读、`bclr/bset/bins`=读-改-写，基址 s8 由 `mov32r/movfp` 追踪）。
 | RAM 地址 | 读（次/函数数） | 写（次/函数数） | 写者（函数 → 指令） |
 |---|---|---|---|
-| `0xFFFF490F` | 33 / 23 | **0 / 0** | 无（纳入位操作后仍为 0） |
-| `0xFFFF493D` | 100 / 61 | 15 / 10 | `bfc50ab0` sb；`bfc52348` bset/bclr bit0；`bfc53068` bclr bit4 / bset bit1 / bclr bit1；`bfc53494` bclr bit4,bit1；`bfc537d8` bclr bit0；`bfc53898` bclr bit0；`bfc6fc90` bset bit5；`bfc6fcf8` bset bit5；`bfc820ec` bclr bit2；`bfc9dec4` bset/bclr bit0 |
-| `0xFFFF493E` | 40 / 26 | 12 / 7 | `bfc50ab0` bclr bit3,bit5；`bfc5115c` bclr/bset bit2；`bfc51888` bset bit4；`bfc52590` bins bit3,bit1；`bfc530dc` bset bit4；`bfc53d58` bset bit0,bit4；`bfc53ea8` bclr bit5 |
-| `0xFFFF4944` | 21 / 21 | 1 / 1 | 仅 `bfc50ab0` sb（复位函数） |
-| `0xFFFF4FAD` | 33 / 33 | 2 / 2 | `bfc6ed24`、`bfc6eeb0` |
+| `0xFFFF490F` | 33 / 23 | **0 / 0** | 无（注：命令 `0x40` 回读散写经 ROM 表 `0xBFCC1060` 间接写入，由 `bfc527c0` 完成，不在本普查的可解析常量流内；见 §18） |
+| `0xFFFF493D` | 114 / 63 | 26 / 13 | `bfc50ab0` sb；`bfc52348` bset/bclr bit0；`bfc52590` bins bit2 / bclr bit6 / bclr/bset bit4 / bins bit3；`bfc53068` bclr bit4 / bset/bclr bit1；`bfc53198` bset/bclr bit6；`bfc53494` bclr bit4,bit1；`bfc537d8`、`bfc53898` bclr bit0；`bfc53ba0` bclr bit5/bit4/bit1；`bfc53d58` bset bit4；`bfc6fc90`、`bfc6fcf8` bset bit5；`bfc820ec` bclr bit2 |
+| `0xFFFF493E` | 39 / 27 | 11 / 8 | `bfc50ab0` bclr bit3,bit5；`bfc513fc` bclr bit4；`bfc5164c` bset/bclr bit2；`bfc51888` bset bit4；`bfc52590` bins bit3；`bfc530dc` bset bit4；`bfc53d58` bset bit0；`bfc53ea8` bclr bit5（**已不含 `bfc5115c`**） |
+| `0xFFFF492C` | 5 / 1 | 4 / 1 | `bfc5115c`：`bclr/bset bit2`、`bset/bclr bit0`（`movfp s2` 使 fp=0xFFFF492C） |
+| `0xFFFF4FFF` | 87 / 63 | 13 / 10 | 多函数读/位改；写者不含 `bfc5115c`（该函数只读 bit0） |
+| `0xFFFF4944` | 31 / 26 | 2 / 2 | `bfc50ab0` sb（复位清零）；**`bfc526e0` sb（从 `u8[0xFFFF5565]` 拷贝；表 `0xBFCBB20C+0x1C`→栈槽 `[sp+8]`，见 §19.3）** |
+| `0xFFFF4FAD` | 58 / 46 | 7 / 4 | `bfc6e6d4`、`bfc6ebf8`、`bfc6ed24`、`bfc6eeb0` |
 
-→ `0xFFFF490F` 在 A 镜像 MIPS16 代码（含全部位操作）里确实**没有任何写入**；`0xFFFF4944` 只有复位函数写；两者都主要靠外部（B 主控/共享内存）或更间接路径更新。
+→ `0xFFFF490F` 在 A 镜像 MIPS16 代码的直接常量流里没有写入（散写见 §18）；`0xFFFF4944` 除 `bfc50ab0` 复位清零外，还有 `bfc526e0` 从 `0xFFFF5565` 拷贝写入（§19.5）；`0xFFFF493E/4FFF` 在 `bfc5115c` 中只读（此前“被 bfc5115c 写”是 `movfp` 误解，见 §19）。
 
 ### 17.3 干净差分：1.03 新增的 "490F>=3 && 4944==4" 门控（不等式已更正）
 用 `work/tx19a_diff.py` 对 33 个共有改动函数做 old↔new（old twin 在 `[new-0x1800, new+0x200]` 内按 4-gram dice 选）指令级对齐（`work/a_clean_diffs.txt`，141 块如 bfc590e8）。
@@ -528,7 +530,7 @@ lbu v0,0x4944 ; cmpi v0,4   ; btnez  legacy   ; cmpi T=v0^4；btnez 在 4944!=4 
 - **bfc50ffc**：成立 → `jal bfc5115c`；否则 → 新拆出的 `bfc5113c`（写 `0xFFFF5528=0xe7`、`0xFFFF551D=2`、`0xFFFF551E=0`）。
 - **bfc52e7c**：成立（且 `0xFFFF48DD` bit0=0）→ `bfc50fa4 / bfc52348 / bfc527c0` + 延时 0x1388。
 - **bfc53500**（重写）：写命令 `0xb6` 到 `*a3`、`0xFFFF551D=3`、`0xFFFF551E=0`，延时 0x1388 → `bfc51ebc`、`bfc52348`；等待 `0xFFFF493B` bit0。
-- **bfc5115c**（新增/重写）：写 `0xFFFF551D=7`、`0xFFFF551E=0`；按 `0xFFFF4DCF` bit2、`0xFFFF493E` bit5/bit2 设状态；`bfins` 往状态结构写 2-bit 字段；清 a2 的 bit0/1。
+- **bfc5115c**（新增/重写）：写 `0xFFFF551D=7`、`0xFFFF551E=0`；`buf[3]` 按 `0xFFFF4DCF` bit2；先将 `0xFFFF492C` 的 bit2←`u8[0xFFFF493E]` bit5、bit0←(`u8[0xFFFF4FFF]` bit0==0 && `0xBFC4CB10()==1`)；`bfins` 写 `0xFFFF492D` 的 bits4:2 并清其 bit0/1；`buf[4]=u8[0xFFFF492C]`、`buf[5]=u8[0xFFFF492D]`（`0xFFFF493E/4FFF` 只读）。
 - **bfc5115c/bfc53500/bfc50f70** 共同写 `0xFFFF5528/5529`（新状态字节）与 `0xFFFF551D/551E`（命令/参数对）。
 - **bfc38a80** 尾部新增 `jal bfc3a538`；**bfc3a538** 重写为位域搬运（`0x2b(a2)` 的 bit 域 ← `0x25(a1)`）。
 - **bfc53ea8** 重写为倒计时函数（递减状态字节；到 0 时清 `0xFFFF493E` bit5/bit4）；**bfc545bc** 为全新函数（79 条 vs 旧 9 条）。
@@ -554,5 +556,35 @@ lbu v0,0x4944 ; cmpi v0,4   ; btnez  legacy   ; cmpi T=v0^4；btnez 在 4944!=4 
 - `0xFFFF490F` **并非无写者**：此前 `a_resolve3/4.py` 的符号执行只跟踪了直接/单层指针表，对“循环内按索引从表取指针再散写”的 scatter 模式漏报。
 - 真实写者：函数 `0xbfc527c0`（33 个共有改动函数之一）的 `0x40` 回读分支 `0xbfc52a5c..0xbfc52a7e`：`lw v0,0x1060(a3)`（表 `0xBFCC1060`，a3=0xBFCC0000+idx*4）→ `lbu v1,(rxbuf+i)` → `sb v1,0x0(v0)`。表首项为 `0xFFFF490F`，即 **`0xFFFF490F = 命令 0x40 (tx=1,rx=7) 回读的 rx[0]`**（镜头响应字节，不是 B 侧私有模式字）。
 - D300 A 的 1:1 等价字段为 `0x0003F7F5`：`0x0A8922` 起判命令 `0x40`，`0x0A8932..0x0A894A` 循环用表 `0x0E66B4` = `[3F7F5,3F7F6,3F7F7,3F7F8,3F7F9,3F7FA,4566E,3F7CC,…]` 散写 `rx[0..6]`。
-- `0xFFFF493D / 0xFFFF493E / 0xFFFF4FAD / 0xFFFF4944` 等其余字段的写者统计不受此影响（`0xFFFF4944` 仍仅 `0xbfc50ab0` 写）。
+- `0xFFFF493D / 0xFFFF493E / 0xFFFF4FAD` 等其余字段的写者统计不受“散写表”影响；但 `0xFFFF4944` 不止 `0xbfc50ab0` 写：修正 `movfp` 跟踪后（§19）发现 `bfc526e0` 也以 `sb v0,0(v1)` 将 `u8[0xFFFF5565]` 拷入 `u8[0xFFFF4944]`（`v1` 来自表 `0xBFCBB20C+0x1C` 存栈槽 `[sp+8]`）。
 - 结论修订：1.03 新增的 `490F >= 3 && 4944 == 4` 门控中，**`490F` 是“镜头 0x40 应答字节 >=3”**，`4944` 是机身模式/状态字节；移植到 D300 A 时可对应 `0x3F7F5 >= 3` 加机身模式位（若 D300 无对应 0x4944 语义需按 `D300_AFP_export_v2_verification.md` §5 的相关核对结论处理）。
+
+---
+
+## 19. 第九轮：复核发现并修正 `movfp`/`movr32` 解码错误（对 §15/§17/§18 与导出相关结论的更正）
+
+### 19.1 解码器 bug与证据
+- **`MOVFP` 操作数错误**：旧 `tx19a_dis.py`/`tx19a_ext.py` 把 `0x1D` 组 f=8 的 `movfp` 按 3 位 rx(bits8-10) 解码成 `movfp a1/a2/a3`。TX19A 手册 Table 4-19 行 `MOVE fp, r32 — The contents of r32 is copied into fp`；实测 2191 条指令的操作数位于 **5 位 `r32=(hw>>5)&0x1F`**（bit10 恒 1），语义 **`s8(fp) ← GPR[r32]`**，观测值域 `{t4..t7,s2..s6,t9}`。已修正两处解码器。
+- **`movr32` 第二操作数**原打印原始 GPR 编号（`r6/r7/r18`），实为 `a2/a3/s2`（GPR6/7/18）；已改为 ABI 名。故 `0xBFC50FD4 movr32 v0,r6` 实为 `movr32 v0,a2`（`a2` 是前 5 条指令算出的 AF-P 门控结果），`0xBFC50FA4` 内重算门控选 `0xC8/0xC2`，不是外部参数 `r6`。
+- `tx19a_census.py` 同步支持 `movr32` ABI 名与 `movfp`（`s8 ← src`）跟踪，按修正解码重建 `d600a_dis103.pkl` / `d600a_dis102.pkl` 并重跑普查（43,050 事件）。
+
+### 19.2 `0xEF` 帧更正（`0xBFC5115C`）
+修正后 `0xEF` 内为 `0xBFC511B8/DE/E6 movfp s2`（`s2=0xFFFF492C`）、`0xBFC511EE movfp s4`（`s4=0xFFFF4FFF`）：
+- 对 **`0xFFFF492C`**（=`buf[4]` 源字节）先做两次位更新：
+  * `0xFFFF492C bit2 ← u8[0xFFFF493E] bit5`（`0xBFC511B6 btst bit5 @0xFFFF493E`；`0xBFC511B8 movfp s2`；`0xBFC511C4 bset / 0xBFC511BE bclr bit2`）；
+  * `0xFFFF492C bit0 ← (u8[0xFFFF4FFF] bit0==0 && 0xBFC4CB10()==1)`（`0xBFC511CC btst bit0 @0xFFFF4FFF`；`0xBFC511DE/E6 movfp s2`；`bset/bclr bit0`）。
+- `buf[4] = u8[0xFFFF492C]`（**修改后**的字节；`0xBFC51222 movr32 v0,s2`）；`0xFFFF493E`、`0xFFFF4FFF` 在 `0xEF` 中**只读**。
+- `buf[5]` 的 `v0` 选择读 `u8[0xFFFF4FFF]` 原值 bit0：`bit0==1→v0=4`；`bit0==0→v0=6` 若 `[0xFFFF4828+0xB]&0xF==0` 或（非0且 `[0xFFFF4828+0xC]&0xF==0`），否则4；`bfins a3,v0,4,2` 为 `a3[4:2]←v0[2:0]`（手册 Table 4-19 原文确认）。
+- 其余不变：`buf[0]=0xEF`、`buf[1]=u8[0xFFFF5529]`、`buf[2]=buf[1]`、`buf[3]=(u8[0xFFFF4DCF]&4)?1:2`、`buf[6]=0`、`0xBFC51238=0xEA` 构造器。
+- `0xEA` 构造器条件中 `0xFFFF4FFF bit3` 实为 **`0xFFFF493D bit3`**（表 `0xBFCBB028+0x10`）。
+
+### 19.3 普查更正（§17.2）
+- `0xFFFF493E` 写：12/7 → **11/8**，写者不含 `bfc5115c`；`0xFFFF4FFF` 写 13/10（不含 `bfc5115c`）；新增 `0xFFFF492C` 写 4/1（全在 `bfc5115c`）。
+- `0xFFFF493D` 读 114/63、写 26/13；`0xFFFF4FAD` 读 58/46、写 7/4；`0xFFFF4944` 读 31/26、写 **2/2**：在 `bfc50ab0` 之外，`bfc526e0 sb v0,0(v1)` 把 `u8[0xFFFF5565]` 写入 `u8[0xFFFF4944]`（`v1` 来自表 `0xBFCBB20C+0x1C` 的栈槽 `[sp+8]`；同函数 `0xbfc52652` 的门控比较的是 `u8[0xFFFF5565]==4`，不是 4944）。
+- `0xFFFF490F` 仍 0 直接写者；实际经 `0x40` 散写表 `0xBFCC1060` 由 `bfc527c0` 写入（§18）。
+
+### 19.4 CRC 命名
+`A3000111.bin` 末 2B `0x4F36` = `binascii.crc_hqx(data[:-2], 0)`（poly 0x1021, init 0），标准名 **CRC-16/XMODEM**；`d300_patch.py` 与旧报告写作“CRC-16/CCITT-FALSE”不准确（init 0xFFFF 时算得 0x253C 不匹配）。计算/校验逻辑正确。
+
+### 19.5 复核通过项
+- `buf[5]` 的 BFINS 位域、`0xEF` 帧其余字节、D300 A 的 `0x0A7202/0x0A8F2E btsth 0x10(89 10)/0x0A719A→0x73`、各散写表 `0xBFCC1060/107C/109C/10CC/10E8/10EC`、D300 `0x0E66B4/66D0/66F0/6720/6788/67F8`、`0xBFCBB014/BFCBB028/BFCBB32C/BFCBB4C8`、`0xBFC53500` 写 `0xFFFF5523=9` 与 `0xFFFF4525 bit0=1` 并轮询 `0xFFFF5523`、`0xFFFF490F=0x40.rx[0]`↔`0x3F7F5` 等均再次确认；`0xFFFF4FFF` 等只读结论仅限 `0xEF` 函数内。

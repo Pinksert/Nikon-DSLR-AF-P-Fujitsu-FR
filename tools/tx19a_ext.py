@@ -15,6 +15,9 @@ Registers used by the plugin: regTable = [16,17,2,3,4,5,6,7] -> s0,s1,v0,v1,a0,a
 import struct
 
 R = ['s0', 's1', 'v0', 'v1', 'a0', 'a1', 'a2', 'a3']
+GPR = ['zero', 'at', 'v0', 'v1', 'a0', 'a1', 'a2', 'a3', 't0', 't1', 't2', 't3',
+       't4', 't5', 't6', 't7', 's0', 's1', 's2', 's3', 's4', 's5', 's6', 's7',
+       't8', 't9', 'k0', 'k1', 'gp', 'sp', 's8', 'ra']
 BASE = 0xBFC00000
 
 
@@ -73,7 +76,9 @@ def rr(op, pc):
     if f == 5: return 'break %d' % ((op >> 5) & 0x3f)
     if f == 6: return 'slrv %s,%s' % (reg(ry), reg(rx))
     if f == 7: return 'srav %s,%s' % (reg(ry), reg(rx))
-    if f == 8: return 'movfp %s' % reg(rx)
+    if f == 8:
+        # TX19A MOVFP r32: fp(s8) <- GPR[r32]; 5-bit GPR number in bits 9..5
+        return 'movfp ' + GPR[(op >> 5) & 0x1F]
     if f == 0xA: return 'cmp %s,%s' % (reg(rx), reg(ry))
     if f == 0xB: return 'neg %s,%s' % (reg(rx), reg(ry))
     if f == 0xC: return 'and %s,%s' % (reg(rx), reg(ry))

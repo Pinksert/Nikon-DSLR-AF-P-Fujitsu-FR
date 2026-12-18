@@ -10,7 +10,7 @@
 - **发现 7 处需要更正的断言**（详见 §2）：
   1. **门控不等式写反**：`0xFFFF490F` 条件应为 **`>= 3`**（不是 `< 3`），即 `490F >= 3 && 4944 == 4` 才进入 AF-P 新路径（`EF`/`B6`）。
   2. **`0x2C` 不是命令**：`0xBFC50F1C` 是命令 `0x28` 的 `tx_len=1` 处；`0x2C` 是 `rx_len=44`，写入 `0xFFFF551E`，不是 `buf[0]`。D600 实际另有 `0x22/0x25/0x27/0x28` 四条旧命令（`0xbfc50ed0`），D300 没有。
-  3. **漏列 1.03 新命令 `0xC8`**：`0xbfc50fa4` 按 `r6==1` 选 `0xC8 (rx=8)`，否则 `0xC2 (rx=4)`；1.02 无 `0xC8`。1.03 真正新增的是 **`0xB6`、`0xC8`、`0xEF` 三条**。
+  3. **漏列 1.03 新命令 `0xC8`**：`0xbfc50fa4` 内部重算 AF-P 门控 `a2==1`（旧解码记作 `r6`，实为 GPR6=`a2`）选 `0xC8 (rx=8)`，否则 `0xC2 (rx=4)`；1.02 无 `0xC8`。1.03 真正新增的是 **`0xB6`、`0xC8`、`0xEF` 三条**。
   4. **`0xEF` 的 `buf[3]` 条件地址笔误**：实际是 `0xFFFF4DCF` bit2（`addiu v0,19919` = `0x4DCF`），不是 `0xFFFF4DB7`。
   5. **`0x9F58D105` 位域/回调门控映射错误**：7 个 PTP 镜头属性回调（`0xD0E0..0xD0E6`）的门控全部是 **`btsth 0x40`（bit6）**，不是 bit4；`0xD0E2` 组装的三个位是 `bit5→out0`、`bit4→out1`、`bit3→out2`；回调 `0x12F40A` 镜像的也是 bit6（不是 bit4）到 `0x9F58D874 bit0`。全部 56 处 `0x9F58D105` 引用中 44 处直接 `btsth 0x40`。
   6. 待办 3 已有答案：**D600 A 1.03/1.02 都不存在 `0xDB` 命令**（无任何 `li ...,0xdb` 作为命令写入 `0xFFFF5528`），`0xDB` 是 D300 独有。
@@ -104,16 +104,19 @@ bfc51028 btnez 0xbfc51036  ; v0!=1 → 0xbfc5113c(E7)；v0==1 落空 → 0xbfc51
 
 - `0xbfc50fa4`（叶函数，被 `0xbfc50c58 / 0xbfc52590 / 0xbfc52e7c / 0xbfc53020 / 0xbfc53198 / 0xbfc53500` 调用）：
 ```
-bfc50fd4 movr32 v0,r6
+bfc50fa4..fc0  lbu v0,0x490f; sltiu v0,3; btnez fc6
+               lbu v0,0x4944; cmpi v0,4; btnez fc6
+               li a2,1 ; b fc8 / fc6: li a2,0      ; a2 = AF-P 门控 (490F>=3 && 4944==4)
+bfc50fd4 movr32 v0,a2       ; 旧解码显示为 "movr32 v0,r6"（GPR6=a2），并非外部参数 r6
 bfc50fd6 zeb v0
 bfc50fd8 cmpi v0,0x1
-bfc50fda btnez 0xbfc50fe8   ; r6 != 1 → 0xC2 路径
+bfc50fda btnez 0xbfc50fe8   ; a2 != 1 → 0xC2 路径
 bfc50fde li v0,0xc8 ; sb → buf ; li v0,0x8 ; b → 0xbfc50fee
 bfc50fe8 li v0,0xc2 ; sb → buf ; li v0,0x4
 bfc50fee sb v0,0x0(a3)      ; a3 = 0xFFFF551E（rx_len）：8 或 4
 bfc50ff0..ff6 li 1 ; sb → 0x551D（tx_len=1）
 ```
-- 即 `r6==1 → 0xC8 (rx=8)`；`r6!=1 → 0xC2 (rx=4)`。1.02 只有单独的 `0xC2` 构造（`0xbfc50884`），**无 `0xC8`**；1.03 新增 `0xC8`。因此 1.03 的新命令是 **3 条**（`0xB6 / 0xC8 / 0xEF`），导出只列了 `0xB6 / 0xEF`。
+- 即 `a2==1（门控真）→ 0xC8 (rx=8)`；`a2!=1（门控假）→ 0xC2 (rx=4)`。1.02 只有单独的 `0xC2` 构造（`0xbfc50884`），**无 `0xC8`**；1.03 新增 `0xC8`。因此 1.03 的新命令是 **3 条**（`0xB6 / 0xC8 / 0xEF`），导出只列了 `0xB6 / 0xEF`。
 - `0xC8/0xC2` 在 `0xB6` 流程里用于轮询：`0xbfc53500` 在 `0xbfc53550 jal 0xbfc50fa4`（延时 `0xc350`=50 ms）→ `jal 0xbfc52348` → 循环直到状态字节归零。
 
 ### E4（中）`0xEF` `buf[3]` 条件地址：`0xFFFF4DCF`，不是 `0xFFFF4DB7`
@@ -163,27 +166,30 @@ bfc511a6 sb v0,0x0(v1)                ; v1 = buf+3
 
 ```
 ; 0xbfc511a8 lw v0,0x4(s0) = [0xBFCBB014+4] = 0xFFFF492C（指针, 存 s2）
-; s8 = 0xFFFF493E
-; btst bit5 of 0xFFFF493E: bit5==0 → bclr bit2(0xFFFF493E)，否则 bset bit2
-; s4 = [s0+8] = 0xFFFF4FFF（指针）；s8=s4；btst bit0 of byte[0xFFFF4FFF]
-;   if bit0==0: jal 0xbfc4cb10; 若返回==1 → bset bit0 @0xFFFF4FFF 否则 bclr bit0
+; s8(fr) = 0xFFFF493E；btst bit5 @0xFFFF493E → T
+; movfp s2  (0xBFC511B8; MOVFP r32: fp ← s2 = 0xFFFF492C)
+;   btnez → bset bit2 @0xFFFF492C；否则 bclr bit2 @0xFFFF492C  ⇒ 0xFFFF492C.bit2 ← 0xFFFF493E.bit5
+; s4 = [s0+8] = 0xFFFF4FFF（指针）；s8=s4；btst bit0 @0xFFFF4FFF
+;   if bit0==0: jal 0xbfc4cb10；返回==1 → (movfp s2; bset bit0 @0xFFFF492C)，否则 (movfp s2; bclr bit0 @0xFFFF492C)
+;   ⇒ 0xFFFF492C.bit0 ← (0xFFFF4FFF.bit0==0 && 0xBFC4CB10()==1)
 ; a2 = [s0+0xC] = 0xFFFF492D（指针）；v1 = [s0+0x10] = 0xFFFF4828（指针）
-; 条件读 [0xFFFF4828+0xB] / +0xC 的低 4 位（lbu+sll 28）等，决定 v0 = 6 或 4
+; movfp s4  (0xBFC511EE; fp ← s4 = 0xFFFF4FFF)
+; 条件读 [0xFFFF4FFF].bit0、[0xFFFF4828+0xB] / +0xC 的低 4 位（lbu+sll 28）等，决定 v0 = 6 或 4
 ; lbu a3,0x0(a2); bfins a3,v0,4,2; sb a3,0x0(a2)  (BFINS 语义见 §6：a3[4:2] ← v0[2:0])
-;   → 把 0xFFFF492D 字节的 bit4..5 写成 4 或 6，随后 bclr bit0/bit1 @0xFFFF492D
-; buf[4] = byte(*r18)       （movr32 v0,r18; lbu; sb v0,0x4(s1)）
+;   → 把 0xFFFF492D 字节的 bits4..2 写成 v0[2:0]（4=100 或 6=110），随后 bclr bit0/bit1 @0xFFFF492D
+; buf[4] = byte[0xFFFF492C]  （0xBFC51222 movr32 v0,s2; lbu; sb v0,0x4(s1)；取位更新后的值）
 ; buf[5] = byte[0xFFFF492D]  （写入上述 bfins 结果）
 ; buf[6] = 0
 ```
 
 因此 7 字节 `0xEF` 帧为：
-`[0]=EF, [1]=旧buf[1], [2]=旧buf[1], [3]=(0xFFFF4DCF bit2)?1:2, [4]=byte(*r18), [5]=0xFFFF492D 的 bfins(bit4..5=4/6, bit0..1=0), [6]=0`。
+`[0]=EF, [1]=旧buf[1], [2]=旧buf[1], [3]=(0xFFFF4DCF bit2)?1:2, [4]=0xFFFF492C（先更新 bit2/bit0 后的字节）, [5]=0xFFFF492D 的 bfins(bits4..2=v0, bit0..1=0), [6]=0`。
 
-`0xbfc51238`（`0xEA`，在 `0xEF` 前调用）：`buf[0]=0xEA, tx=2, rx=0`；`buf[1]` 按 `0xFFFF492F` 的 bit6/bit5、`0xFFFF4828+0xB/+0xC` 低4位、`0xFFFF4FFF` bit3 及 `0xFFFF5569 >= 9` 等条件取 `0/2/3`（见 `d600a_dis103.pkl` `0xbfc51260..0xbfc512d4`）。
+`0xbfc51238`（`0xEA`，在 `0xEF` 前调用）：`buf[0]=0xEA, tx=2, rx=0`；`buf[1]` 按 `0xFFFF492F` 的 bit6/bit5、`0xFFFF4828+0xB/+0xC` 低4位、`0xFFFF493D` bit3 及 `0xFFFF5569 >= 9` 等条件取 `0/2/3`（见 `d600a_dis103.pkl` `0xbfc51260..0xbfc512d4`；表 `0xBFCBB028` 的 `+0x10` 为 `0xFFFF493D`，不是 `0xFFFF4FFF`）。
 
 ### 3.2 待办 2 / 4（由最新版导出 §4.4–4.6 进一步推进，见 §5）
 
-- 待办 2（D300 A 等价“镜头识别条件”）：**已解决一半**。D600 A 的 `0xFFFF490F` 并非“无写者”，而是命令 `0x40`（tx=1, rx=7）回读的 `rx[0]`，由散写循环（`0xbfc527c0` 内 `0xbfc52a72 sb v1,@(v0)`，表 `0xBFCC1060`）写入；D300 A 的 1:1 等价字段是 **`0x0003F7F5`**（命令 `0x40` 回读 `rx[0]`，`0x0A8934` 起的循环，表 `0x0E66B4`）。`0xFFFF4944==4` 在 A 镜像只被复位函数 `0xbfc50ab0` 清零，不来自镜头回读表。详见 §5.2。
+- 待办 2（D300 A 等价“镜头识别条件”）：**已解决一半**。D600 A 的 `0xFFFF490F` 并非“无写者”，而是命令 `0x40`（tx=1, rx=7）回读的 `rx[0]`，由散写循环（`0xbfc527c0` 内 `0xbfc52a72 sb v1,@(v0)`，表 `0xBFCC1060`）写入；D300 A 的 1:1 等价字段是 **`0x0003F7F5`**（命令 `0x40` 回读 `rx[0]`，`0x0A8934` 起的循环，表 `0x0E66B4`）。`0xFFFF4944==4` 在 A 镜像不来自镜头回读表；其写者为 `0xbfc50ab0`（复位清零）与 `0xbfc526e0`（把 `u8[0xFFFF5565]` 拷入 `u8[0xFFFF4944]`，见 §7.2）；且 `0xbfc52590` 内门控比较的是 `u8[0xFFFF5565]==4`（`lwsp v0,4(sp)`），不是 4944。详见 §5.2。
 - 待办 4（B 侧 ASIC 窗口与 `0x16F1C0` 线索）：本轮未复核。
 
 ---
@@ -216,7 +222,7 @@ bfc511a6 sb v0,0x0(v1)                ; v1 = buf+3
 | §4.5 外围表 `0xBFCBB4C8` = `[493A,4939,4860,492F]`；`0xFFFF493C` 出现于 `0xBFCC10E8` / `0xBFCC1248` | ✅ 表逐项一致；`[0xBFCC10E8]=0xFFFF493C`、`[0xBFCC1248]=0xFFFF493C` |
 | §4.6 D300 A 挂接点字节：`0x0A7180` 前 10B、`0x0A719A` 前 12B | ✅ 原文件字节：`0A7180` = `cc 20 9b 4c 56 2c 16 c0 c0 10 …`；`0A719A` = `9b 46 56 2c ce 70 16 60 9b 4c 56 22 …` |
 | §4.6 4 个 0xFF 洞穴 | ✅ 全部逐字节为 0xFF，长度精确：`0F5A31..0F8000`=9679、`0F8A5E..0FB000`=9634、`0F2394..0F2FF8`=3172、`0FF080..0FFBF8`=2936 |
-| §4.6 `0xFFFF4944` 仅在 `0xbfc50ab0` 复位时与 `0xFFFF5565/0xFFFF493D` 一并清零 | ✅ 与 `bfc50ab0` 反汇编一致 |
+| §4.6 `0xFFFF4944` 仅在 `0xbfc50ab0` 复位时与 `0xFFFF5565/0xFFFF493D` 一并清零 | ✅ 与 `bfc50ab0` 反汇编一致；**补正（§7）**：`0xbfc526e0` 另有 `sb v0,0(v1)` 把 `u8[0xFFFF5565]` 拷入 `u8[0xFFFF4944]`（`v1` 来自表 `0xBFCBB20C+0x1C` 的栈槽），所以并非唯一写者 |
 | §4.6 “`0x0A6F00..0x0A9A00` 无任何 `cmp #4`” | ⚠️ 区间内实际有 2 处 `cmp 0x4,r0`：`0x0A7112`（比较 `0x45624` 字节）与 `0x0A8494`（其上下文）；只是不在 `0x3F81F..0x3F835` 这些状态字节上。引用时应限定为“该区间内 `0x3F81F..0x3F835` 无 cmp #4” |
 
 ### 5.2 关键更新：`0xFFFF490F` 有写者（推翻旧“0 写者”结论）
@@ -225,7 +231,7 @@ bfc511a6 sb v0,0x0(v1)                ; v1 = buf+3
   - `0xbfc527c0` 是命令回读分发器（入口 `lbu a3,0x5522(a3)` = 回显命令号）；`0xbfc52b3e cmpi a3,0x40; bteqz 0xbfc52a5c`；
   - `0xbfc52a5c..0xbfc52a7e` 对每个 `rx[i]`：`lw v0,0x1060(a3)`（a3 为 `0xBFCC0000 + i*4` 基址）→ `lbu v1,(rxbuf+i)` → `sb v1,0x0(v0)`；
   - 表项 0 为 `0xFFFF490F` → 由命令 `0x40` 的 `rx[0]` 写入。`0xbfc527c0` 正是 33 个两机共有改动函数之一，所以该 scatter handler 也在 2016 批次改动范围内（1.03 仅改了部分分支/字段偏移）。
-- 因此 `0xFFFF490F` 的语义是**镜头对命令 `0x40` 响应的第 0 字节**（镜头状态/类型码），不是“B 主控私有模式字节”；D300 A 的等价字段是 `0x3F7F5`（命令 `0x40` rx[0]）。`0xFFFF4944` 仍属机身状态字节（仅 `0xbfc50ab0` 复位清零，A 内没有其它写者）。
+- 因此 `0xFFFF490F` 的语义是**镜头对命令 `0x40` 响应的第 0 字节**（镜头状态/类型码），不是“B 主控私有模式字节”；D300 A 的等价字段是 `0x3F7F5`（命令 `0x40` rx[0]）。`0xFFFF4944` 仍属机身状态字节（`0xbfc50ab0` 复位清零；另有 `0xbfc526e0` 从 `u8[0xFFFF5565]` 拷贝写入——见 §7.2）。
 - 同时注意 D600 `0xbfc527c0` 也包含 `0xC8` 回读分支（新增 4 字节 0xFFFF5575/493A/493B/493C），这与 `0xB6` 轮询循环（`0xbfc53588` 等 [0xFFFF5523] == 0）配套。
 
 ### 5.3 新版仍存在/新增的勘误（编号接 §2）
@@ -253,10 +259,10 @@ bfc511a6 sb v0,0x0(v1)                ; v1 = buf+3
 | `buf[2] = buf[1]`（不是 `0xFFFF492D`） | ✅ `0xBFC51170 lbu v1,0x1(s1)` → `0xBFC51172 sb v1,0x2(s1)`（缓冲 `s1 = [0xBFCBB014] = 0xFFFF5528`） |
 | `buf[1] = u8[0xFFFF5529]`，由入口 `jal 0xBFC51238` 计算；**该函数是 `0xEA` 构造器而非 `0xE7`** | ✅ `0xBFC51238` 写 `buf[0]=0xEA`、`tx_len=2`、`rx_len=0`，`buf[1]` 取 `{0,2,3}`（`0xBFC512B2/CA/D2` 分支）；`0xFFFF5529` 即 `buffer(0xFFFF5528)+1`，就是 `buf[1]` 本身。D300 A 等价点 `0x0A7202` 已核对：`buf[0]=0xEA, tx=2, rx=0`，`buf[1]`（`0x4562D`）由 `0x0A7244..0x0A725C` 计算（0/2/3）。注：D300 `0x0A7202` 与 D600 `0xBFC51238` 结构相似但指令序列不同，不是字节级复制 |
 | `buf[3] = (u8[0xFFFF4DCF] & 4) ? 1 : 2`；`0xFFFF4DCF` 全镜像 0 处大端指针、仅 `0xBFC51192` 一处指令引用 | ✅ `btst bit2 @0xFFFF4DCF`（`0xBFC51198`）`btnez → li v0,1`，否则 `li v0,2`（`0xBFC5119E..A6`）；全镜像 `struct BE u32 0xFFFF4DCF` 命中 **0** 处，指令引用仅 `0xBFC51192 addiu v0,19919` 一处 |
-| `buf[4] = u8[0xFFFF492C]`（不是 `0xFFFF4FFF` 本身） | ✅ `0xBFC511A8 lw v0,0x4(s0)`（`[0xBFCBB014+4]=0xFFFF492C`）→ `0xBFC511AA mov32r s2,v0`；`0xBFC51222 movr32 v0,r18`（GPR18=`s2`）→ `0xBFC51224 lbu v0,0x0(v0)` → `0xBFC51226 sb v0,0x4(s1)` |
-| 伴随位更新1：`0xFFFF493E bit2` 由旧 `bit5` 置/清 | ✅ `s8=0xFFFF493E`；`0xBFC511B6 btst bit5` → `btnez` 时 `0xBFC511C4 bset bit2`，否则 `0xBFC511BE bclr bit2` |
-| 伴随位更新2：`0xFFFF4FFF bit0` 在 `旧 bit0==0 && 0xBFC4CB10()==1` 时置 1，否则清 0 | ✅ `0xBFC511CC btst bit0`；为 1 → `0xBFC511E6 bclr bit0`；为 0 → `0xBFC511D2 jal 0xBFC4CB10`，`cmpi 1`（`0xBFC511D8`）不等于 1 → 清 0，等于 1 → `0xBFC511E0 bset bit0`。**该两处是状态字节位更新，不是 `buf[4]` 的位域**（原消息把它们列在 `buf[4]` 下易误解，已在导出 §4.4 澄清） |
-| `buf[5] = u8[0xFFFF492D]`（`s0+0x0C`）；清 `bit1:0`；位域由 `bfins a3,v0,4,2` 写入；`v0=4/6` 依 `0xFFFF4FFF bit0` 与 `0xFFFF4828+0xB/0xC` 低4位 | ✅ 源字节/清位/`v0` 选择均一致；但 **位域范围需更正**：TX19A 手册 Appendix B-34（Datasheet p.316）规定 `BFINS ry, rx, bit2, bit1` 的操作为 `ry[bit2:bit1] ← rx[(bit2-bit1):0]`。故 `bfins a3,v0,4,2` 是 **`a3[4:2] ← v0[2:0]`**（3 位域 bits 4..2），**不是 bits 5..4**；写入值就是 `v0` 的低 3 位 `4(100)/6(110)`，之后 `bclr bit0/bit1`（`0xBFC5121E/220`），`bit7:5` 保留原值。`v0` 具体判定：若更新后 `0xFFFF4FFF bit0==1 → v0=4`；否则若 `[0xFFFF4828+0xB]&0xF==0 → v0=6`；否则若 `[0xFFFF4828+0xC]&0xF!=0 → v0=4`；否则 `v0=6` |
+| `buf[4] = u8[0xFFFF492C]`（不是 `0xFFFF4FFF` 本身） | ✅ 但需注明：`0xFFFF492C` 在读取前已被下列两次位更新改写（见下两行）；`0xBFC511A8 lw v0,0x4(s0)`（`[0xBFCBB014+4]=0xFFFF492C`）→ `0xBFC511AA mov32r s2,v0`；`0xBFC51222 movr32 v0,s2`（旧解码 `r18`，GPR18=`s2`）→ `0xBFC51224 lbu v0,0x0(v0)` → `0xBFC51226 sb v0,0x4(s1)` |
+| 伴随位更新1：`0xFFFF493E bit2` 由旧 `bit5` 置/清 | ❌ **目标写错**：实际是 **`0xFFFF492C bit2 ← u8[0xFFFF493E] bit5`**。`s8=0xFFFF493E` 时 `0xBFC511B6 btst bit5`；`0xBFC511B8 movfp s2`（`MOVFP r32`：fp←GPR[r32]，r32=18=s2=0xFFFF492C）将 fp 改为 `0xFFFF492C`；随后 `btnez` 时 `0xBFC511C4 bset bit2`，否则 `0xBFC511BE bclr bit2`（目标均为 `0xFFFF492C`） |
+| 伴随位更新2：`0xFFFF4FFF bit0` 在 `旧 bit0==0 && 0xBFC4CB10()==1` 时置 1，否则清 0 | ❌ **目标写错**：实际是 **`0xFFFF492C bit0 ← (u8[0xFFFF4FFF] bit0==0 && 0xBFC4CB10()==1)`**。`0xBFC511CC btst bit0 @0xFFFF4FFF`；为 1 → `0xBFC511E6 movfp s2; bclr bit0 @0xFFFF492C`；为 0 → `0xBFC511D2 jal 0xBFC4CB10`，`cmpi 1`（`0xBFC511D8`）不等于 1 → `0xBFC511E6` 清 0，等于 1 → `0xBFC511DE movfp s2; bset bit0 @0xFFFF492C`。**这两次更新会改变 `buf[4]` 的值**（旧表述“并非 buf[4] 自身位域”错误）；`0xFFFF493E`/`0xFFFF4FFF` 在本函数不被改写 |
+| `buf[5] = u8[0xFFFF492D]`（`s0+0x0C`）；清 `bit1:0`；位域由 `bfins a3,v0,4,2` 写入；`v0=4/6` 依 `u8[0xFFFF4FFF]` 原值 bit0（`0xBFC511EE movfp s4` 指回 `0xFFFF4FFF`）与 `0xFFFF4828+0xB/0xC` 低4位 | ✅ 源字节/清位/`v0` 选择均一致；但 **位域范围需更正**：TX19A 手册 Appendix B-34（Datasheet p.316）规定 `BFINS ry, rx, bit2, bit1` 的操作为 `ry[bit2:bit1] ← rx[(bit2-bit1):0]`。故 `bfins a3,v0,4,2` 是 **`a3[4:2] ← v0[2:0]`**（3 位域 bits 4..2），**不是 bits 5..4**；写入值就是 `v0` 的低 3 位 `4(100)/6(110)`，之后 `bclr bit0/bit1`（`0xBFC5121E/220`），`bit7:5` 保留原值。`v0` 具体判定：若更新后 `0xFFFF4FFF bit0==1 → v0=4`；否则若 `[0xFFFF4828+0xB]&0xF==0 → v0=6`；否则若 `[0xFFFF4828+0xC]&0xF!=0 → v0=4`；否则 `v0=6` |
 | `buf[6] = 0x00` | ✅ `0xBFC5122C li v0,0` → `0xBFC5122E sb v0,0x6(s1)` |
 
 ### 6.2 `frbox` `d300-a` E2E 结果的一致性核对（外部动态数据）
@@ -275,3 +281,45 @@ bfc511a6 sb v0,0x0(v1)                ; v1 = buf+3
   - §4.7：删除旧 `buf[2]=0xFFFF492D`/`buf[4]=0xFFFF4FFF` 误读，保留并复核 `0xFFFF48ED`/`0xF1.rx[7]`/`0x0A8F2A`/`0x0E6720`/`0x0E6788`/`0x0E67F8` 等验证结果；
   - 新增 §4.9（`0xEF` 帧 `buf[0..6]` 最终表 + D300 策略）与 §4.10（`frbox` E2E 正/负向结果）；§5 把“原待办 1/2”标为已完成，后续仅剩默认策略实测与 stub 实现/CRC。
 - 产物：`work/D300_AFP_analysis_export_before_sync.md`（同步前备份）、`docs/D300_AFP_analysis_export_latest.md`（同步后存档）。
+
+
+---
+
+## 7. 第四轮校验（2026-12-18）：发现并修正 `movfp`/`movr32` 解码错误及由此产生的错误结论
+
+### 7.1 解码器 bug
+
+1. **`MOVFP` 操作数错误**（`work/tx19a_dis.py`、`work/tx19a_ext.py`）：
+   - 旧代码把 `0x1D` 组 f=8 的 `movfp` 按 3 位 rx（bits 8-10）解码，输出 `movfp a1/a2/a3`。
+   - TX19A 手册 Table 4-19：`MOVE fp, r32 — The contents of r32 is copied into fp`。二进制统计显示操作数为 **5 位 r32 = (hw>>5)&0x1F**（bit10 恒为 1；bits 9..5 为 r32），语义为 **`s8(fp) ← GPR[r32]`**。全部 2191 条 `movfp` 的合法值落在 `{t4,t5,t6,t7,s2,s3,s4,s5,s6,t9}` 等 GPR 上。
+   - 修正后 `0xEF` 函数内为 `0xBFC511B8/DE/E6 movfp s2`（`s2=0xFFFF492C`）、`0xBFC511EE movfp s4`（`s4=0xFFFF4FFF`）。
+2. **`movr32` 第二操作数打印原始 GPR 编号**：旧输出 `r6/r7/r18` 易被误读为独立寄存器或函数参数；实为 GPR 6=`a2`、7=`a3`、18=`s2`。已改为 ABI 名。因此 `0xBFC50FD4 movr32 v0,r6` 实为 `movr32 v0,a2`，即 `0xBFC50FA4` 内重算的 AF-P 门控结果，非外部参数 `r6`。
+3. `tx19a_census.py` 同步支持 `movr32 v0,a2` 形式的 ABI 名与 `movfp`（`s8 ← src`）跟踪，并重跑普查（43,050 事件，`d600a_events103.pkl`/`d600a_census8.pkl`）。
+
+### 7.2 由此更正的错误结论
+
+| 错误位置 | 旧表述（错误） | 更正 |
+|---|---|---|
+| 导出 §4.4/§4.9、本报告 §6.1 | `0xFFFF493E bit2 ← 旧 bit5` | **`0xFFFF492C bit2 ← u8[0xFFFF493E] bit5`**（`0xBFC511B8 movfp s2` 后 `bset/bclr bit2` 目标是 `0xFFFF492C`） |
+| 导出 §4.4/§4.9、本报告 §6.1 | `0xFFFF4FFF bit0 ← (旧 bit0==0 && 0xBFC4CB10()==1)` | **`0xFFFF492C bit0 ← (u8[0xFFFF4FFF] bit0==0 && 0xBFC4CB10()==1)`** |
+| 导出 §4.4/§4.9、本报告 §6.1 | “并非 buf[4] 自身位域 / 非 buf[4] 位域” | 两次位更新就在 **`0xFFFF492C`**（`buf[4]` 源字节）上；`buf[4] = 修改后的 u8[0xFFFF492C]` |
+| 导出 §4.4/§4.7 | `0xFFFF4FFF` 是“构造中更新 bit0 的状态字节” | `0xFFFF4FFF` 与 `0xFFFF493E` 在 `0xEF` 中**只读**；`0xFFFF4FFF.bit0` 仅用于判定 `buf[5]` 的 `v0=4/6` |
+| 导出 §4.4、本报告 §2 E3 | `0xBFC50FD4 movr32 v0,r6`；“r6==1 走 0xC8” | 实为 `movr32 v0,a2`（GPR6=`a2`），即函数内重算的 AF-P 门控；`a2==1 → 0xC8`，否则 `0xC2` |
+| 导出 §4.4 | `0xBFC53574`/`0xBFC52954` “判 bit0 / bit1/bit4” | 这两处是 `addiu v0,18747`（0x493B）载入点；实际位测试在 `0xBFC5357A bext bit0`、`0xBFC5295A btst bit1`、`0xBFC52962 btst bit4` |
+| 本报告 §3.2/§5、D600A 报告 §15/§17 | “`0xFFFF4944` 仅 `0xbfc50ab0` 写/清零” | 修正 `movfp` 跟踪后普查显示 2 个写者：`0xbfc50ab0`（复位清零）与 **`0xbfc526e0 sb`（将 `u8[0xFFFF5565]` 拷入 `u8[0xFFFF4944]`，表 `0xBFCBB20C+0x1C`）**；`0xbfc52590` 的门控比较 `u8[0xFFFF5565]==4` 而非 4944 |
+| 导出 §4.8/§5、本报告早前段 | “CRC-16/CCITT-FALSE (0x4F36) valid=True” | 实际算法为 `binascii.crc_hqx(data[:-2],0)` = **CRC-16/XMODEM**（poly 0x1021, init 0）；CCITT-FALSE 为 init 0xFFFF，对本文件算得 0x253C 不匹配。值 0x4F36 与校验结果本身正确 |
+| 本报告 §3.1 | EA 构造器条件“`0xFFFF4FFF` bit3” | 应为 **`0xFFFF493D` bit3**（表 `0xBFCBB028+0x10 = 0xFFFF493D`；`0xBFC51292 lw v0,0x10(a2)`） |
+
+### 7.3 再次复核通过（未变）
+
+- `0xEF` 帧：`buf[0]=0xEF`、`buf[1]=u8[0xFFFF5529]`（由 `0xBFC51238` 的 `0xEA` 构造器写入）、`buf[2]=buf[1]`、`buf[3]=(u8[0xFFFF4DCF]&4)?1:2`、`buf[6]=0`。
+- `buf[5]=0xFFFF492D` 经 `bfins a3,v0,4,2`：TX19A 手册 Table 4-19 原文 `A bit field indicated by [(bit2 – bit1):0] in rx is copied into a location indicated by (bit2:bit1) in ry` → `a3[4:2] ← v0[2:0]`，随后 `bclr bit0/bit1`，`bit7:5` 保留。
+- D300 A：`0x0A7202`（EA：buf[0]=EA,tx=2,rx=0，buf[1]∈{0,2,3} 写 `0x4562D`）；`0x0A8F2E btsth 0x10`（原始字节 `89 10`，bit4）→ `beq 0x0A8F52`；`0x0A719A` E7 用 `0x50` 初值 + `(0x4561C&1 && 0x3F81C&2)` bit0 + `(u16[0x3F136]!=0)` bit1 + `(0x3F0EB&4)` bit5 = `0x73`；
+- 表：D600 `0xBFCC1060/107C/109C/10CC/10E8/10EC`、D300 `0x0E66B4/66D0/66F0/6720/6788/67F8`、`0xBFCBB014/BFCBB028/BFCBB32C/BFCBB4C8` 逐项一致；`0xBFC53500` 轮询 `[0xFFFF5523]!=0`、写 `[0xFFFF5523]=9`、`0xFFFF4525 bit0=1` 一致；`0xFFFF490F = 0x40.rx[0]`（`0xBFCC1060[0]`）与 D300 `0x3F7F5`（`0x0E66B4[0]`）一致。
+
+### 7.4 涉及文件
+
+- `work/tx19a_dis.py`、`work/tx19a_ext.py`、`work/tx19a_census.py`（解码/跟踪修正）
+- `work/d600a_dis103.pkl`、`work/d600a_dis102.pkl`、`work/d600a_events103.pkl`、`work/d600a_census8.pkl`（按修正解码重建）
+- `D:/download/d300_afp_analysis_export.md`（已按上述同步，378 行）
+- `D600A_image_analysis.md`（§17.2/§17.4 修订 + §19 记录）

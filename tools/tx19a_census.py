@@ -124,9 +124,10 @@ def exec_func(img, ins, grow=None):
                 continue
             if op == 'mov32r' and len(parts) == 3:  # dst gpr <- src low
                 setv(rest[0], gv(rest[1])); continue
-            if op == 'movr32' and len(parts) == 3:  # dst low <- src rN
-                n = int(rest[1][1:], 16) if rest[1].startswith('r') else None
-                setv(rest[0], gv(GPR.get(n, '?')) if n is not None else None); continue
+            if op == 'movr32' and len(parts) == 3:  # dst low <- src GPR
+                setv(rest[0], gv(rest[1])); continue
+            if op == 'movfp' and len(parts) == 2:  # fp(s8) <- src GPR
+                setv('s8', gv(rest[0])); continue
             if op in ('zeb', 'zeh'):
                 r = rest[0]
                 if gv(r) is not None:

@@ -51,7 +51,7 @@
 | `0x346330–0x470000` | — | — | 多语言 UI 文本（15 语言） |
 | `0x470000–0x50E60F` | — | — | 资源；`0x4D0000–0x50E60F` 是 34 张 JPEG（SOI `FFD8` / EOI `FFD9`）|
 | `0x50E60F–0x6FFFFD` | `0x54E60F–0x73FFFD` | **~1.9 MiB 全 0xFF** | **推荐洞穴区（未引用）** |
-| `0x6FFFFE–0x6FFFFF` | — | 2 B | CRC-16/CCITT-FALSE（大端） |
+| `0x6FFFFE–0x6FFFFF` | — | 2 B | CRC-16/XMODEM（poly 0x1021, init 0, 大端；旧称 CCITT-FALSE 不准确） |
 
 A3000111.bin：`0x00–0x3F` 文件头（`01 11` = Ver1.11），`0x44` 起代码，`0x7FBF8–0x7FFFF` 是**函数指针表**（不是洞穴，里面有 `0x80044`/`0x8xxxx`/`0xFE250` 之类的地址），`0x80000–0x80001` CRC。可用洞穴见 §5。
 

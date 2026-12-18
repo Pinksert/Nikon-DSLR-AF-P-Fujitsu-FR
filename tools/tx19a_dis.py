@@ -143,7 +143,7 @@ def _lb_sb(op, ext):
     nm = 'sb' if (op >> 14) & 1 else 'lb'
     ry = (op >> 5) & 7; base = (op >> 8) & 7
     off = imm15(op) if ext else (op & 0x1F)
-    return '%s %s,0x%x(%s)' % (nm, r(ry), off & 0xffffffff, SREG.get(MOVE_T[base] if False else [16, 17, 2, 3, 4, 5, 6, 7][base], 'r%d' % base))
+    return '%s %s,0x%x(%s)' % (nm, r(ry), off & 0xffffffff, r(base))
 
 
 def _lb_sb_sp(op, ext):
@@ -204,7 +204,7 @@ def _special(op, ext, pc):
             off |= (((op >> 16) & 3) << 11)
             if base == 0:
                 off = sgn(off, 15)
-            breg = {0: 's8', 1: 'sp', 2: 's8', 3: 'r%d' % base}[base]
+            breg = {0: 'r0', 1: 'gp', 2: 'sp', 3: 's8'}[base]
         else:
             breg = 's8'
     else:
@@ -273,7 +273,7 @@ def _i8(op, ext, pc):
         return 'adjfp %d' % off
     if sub == 7:
         r32 = op & 0x1F
-        return 'movr32 %s,r%d' % (r((op >> 5) & 7), r32)
+        return 'movr32 %s,%s' % (r((op >> 5) & 7), g(r32))
     return 'unk_i8_%04x' % op
 
 
@@ -303,7 +303,10 @@ def _rr(op, pc):
     if f == 5:
         return 'break %d' % ((op >> 5) & 0x3F)
     if f == 8:
-        return 'movfp %s' % r(rx)
+        # TX19A MOVFP r32: fp(s8) <- GPR[r32]; r32 is a 5-bit GPR number in bits 9..5
+        # (bit10 is fixed 1 in the opcode).  Vendor IDA plugin only read 3 bits,
+        # which is why older dumps misleadingly showed "movfp a1/a2/a3".
+        return 'movfp %s' % g((op >> 5) & 0x1F)
     if f == 0xA: return 'cmp %s,%s' % (r(rx), r(ry))
     if f == 0xB: return 'neg %s,%s' % (r(rx), r(ry))
     if f == 0xC: return 'and %s,%s' % (r(rx), r(ry))

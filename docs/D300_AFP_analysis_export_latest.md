@@ -292,13 +292,14 @@ D300 A 的 F 卡口镜头串行协议集中于 **`0x0A6F00..0x0A9A00`**，收发
   * `buf[1] = u8[0xFFFF5529]`（即 buf 自身 +1 字节；保留上面 `0xBFC51238` 计算出的 `0xEA` 载荷字节）
   * `buf[2] = buf[1]`（`0xBFC51170 lbu 0x1(s1)` → `0xBFC51172 sb 0x2(s1)`；**不是** `u8[0xFFFF492D]`）
   * `buf[3] = (u8[0xFFFF4DCF] & 4) ? 1 : 2`（`0xBFC5118E..0xBFC511A6`；`0xFFFF4DCF` 全镜像无大端指针、仅 `0xBFC51192` 一处指令引用）
-  * `buf[4] = u8[0xFFFF492C]`（表 `[+4]` 载入 `s2`，`0xBFC51222 movr32 v0,r18`（r18=`s2`）+ `0xBFC51224 lbu` + `0xBFC51226 sb 0x4(s1)`；**不是** `u8[0xFFFF4FFF]`）。注意构造过程中另对两个状态字节做位更新（并非 `buf[4]` 自身位域）：
-    * `0xFFFF493E` 的 `bit2 ← 旧 bit5`（`0xBFC511B6 btst bit5` 后 `0xBFC511C4 bset / 0xBFC511BE bclr bit2`）；
-    * `0xFFFF4FFF` 的 `bit0 ← (旧 bit0==0 && 0xBFC4CB10()==1)`（`0xBFC511CC btst bit0`、`0xBFC511D2 jal 0xBFC4CB10`、`0xBFC511D8 cmpi 1`，置位 `0xBFC511E0` / 清零 `0xBFC511E8`，否则清 0）。
-  * `buf[5] = u8[0xFFFF492D]` 经位域改写后的值（`0xBFC51214 lbu a3,0x0(a2)`）：先 `bfins a3,v0,4,2`（**TX19A 手册 Appendix B-34：`ry[bit2:bit1] ← rx[(bit2-bit1):0]`，即 `a3[4:2] ← v0[2:0]`（3 位域 `bits 4..2`），不是 `bits 5..4`**）；`v0=6` 当更新后 `0xFFFF4FFF bit0==0` 且（`[0xFFFF4828+0xB]` 低 4 位 == 0，或前者 != 0 且 `[0xFFFF4828+0xC]` 低 4 位 == 0），否则 `v0=4`（`0xBFC511F0..0xBFC51212`）；随后 `bclr bit0/bit1`（`0xBFC5121E/220`）、`sb` 回写（`0xBFC5121A`），最后 `buf[5] = u8[0xFFFF492D]`（`0xBFC5122A`）。
+  * `0xFFFF492C`（`s2 = [s0+4]`）先做两次位更新（`0xBFC511B8 / 0xBFC511DE / 0xBFC511E6 movfp s2` 把 fp 置 `0xFFFF492C`；`MOVFP r32` 语义为 `fp ← GPR[r32]`）：
+    * `0xFFFF492C bit2 ← u8[0xFFFF493E] bit5`（`0xBFC511B6 btst bit5 @0xFFFF493E`；`0xBFC511C4 bset / 0xBFC511BE bclr bit2`）；
+    * `0xFFFF492C bit0 ← (u8[0xFFFF4FFF] bit0==0 && 0xBFC4CB10()==1)`（`0xBFC511CC btst bit0 @0xFFFF4FFF`、`0xBFC511D2 jal 0xBFC4CB10`、`0xBFC511D8 cmpi 1`；置位 `0xBFC511E0` / 清零 `0xBFC511E8`）。
+  * `buf[4] = u8[0xFFFF492C]`（**上述位更新后的值**；`0xBFC51222 movr32 v0,s2` + `0xBFC51224 lbu` + `0xBFC51226 sb 0x4(s1)`；**不是** `u8[0xFFFF4FFF]`）。`0xFFFF493E` 与 `0xFFFF4FFF` 在本函数中只读、不被改写。
+  * `buf[5] = u8[0xFFFF492D]` 经位域改写后的值（`0xBFC51214 lbu a3,0x0(a2)`）：先 `bfins a3,v0,4,2`（**TX19A 手册 Appendix B-34：`ry[bit2:bit1] ← rx[(bit2-bit1):0]`，即 `a3[4:2] ← v0[2:0]`（3 位域 `bits 4..2`），不是 `bits 5..4`**）；`v0=6` 当 `u8[0xFFFF4FFF] bit0==0` 且（`[0xFFFF4828+0xB]` 低 4 位 == 0，或前者 != 0 且 `[0xFFFF4828+0xC]` 低 4 位 == 0），否则 `v0=4`（`0xBFC511EE movfp s4` 将 fp 置 `0xFFFF4FFF`；`0xBFC511F0..0xBFC51212`）；随后 `bclr bit0/bit1`（`0xBFC5121E/220`）、`sb` 回写（`0xBFC5121A`），最后 `buf[5] = u8[0xFFFF492D]`（`0xBFC5122A`）。
   * `buf[6] = 0x00`（`0xBFC5122C..0xBFC5122E`）
 * **`0xB6`（`0xBFC53500`，`tx_len = 3, rx_len = 0`）**：`buf = [0xB6, 0x00, 0x00]`，置 `[0xFFFF5523]=9`、`0xFFFF4525 bit0=1`，延时 `0x1388`（5 ms）后以 `0xC350`（50 ms）周期轮询 `0xC8 (1/8)`（`0xBFC50FA4` → `0xBFC541F8` → `0xBFC52348` → `0xBFC527C0`），循环条件为 `byte[0xFFFF5523] != 0`。
-* **`0xC8`（`0xBFC50FA4`，`tx_len = 1, rx_len = 8`）**：表 `0xBFCC10CC`；`rx[0..3]` 同 `0xC2`（`0x492F, 0x4930, 0x551C, 0x4931`），新增 `rx[4] → 0x5575`（镜像至 `0x4939`，`lb 0x5575; sb 0x4939`）、`rx[5] → 0x493A`、`rx[6] → 0x493B`（`0xBFC53574` 轮询判 `bit0`；`0xBFC52954` 判 `bit1/bit4`）、`rx[7] → 0x493C`；`r6==1` 走 `0xC8 (rx=8)` 否则 `0xC2 (rx=4)`（`0xBFC50FD4..0xBFC50FF6`）。
+* **`0xC8`（`0xBFC50FA4`，`tx_len = 1, rx_len = 8`）**：表 `0xBFCC10CC`；`rx[0..3]` 同 `0xC2`（`0x492F, 0x4930, 0x551C, 0x4931`），新增 `rx[4] → 0x5575`（镜像至 `0x4939`，`lb 0x5575; sb 0x4939`）、`rx[5] → 0x493A`、`rx[6] → 0x493B`（`0xBFC53574`/`0xBFC52954` 处 `addiu` 载入 `0x493B` 地址，实际位测试在 `0xBFC5357A bext bit0` 与 `0xBFC5295A btst bit1`、`0xBFC52962 btst bit4`）、`rx[7] → 0x493C`；函数 `0xBFC50FA4` 内先重算同一 AF-P 门控并存入 `a2`（`a2 = (u8[0xFFFF490F]>=3 && u8[0xFFFF4944]==4)`），`0xBFC50FD4 movr32 v0,a2`（旧解码显示为 `r6`，实为 GPR6=`a2`）→ `a2==1` 走 `0xC8 (rx=8)`，否则 `0xC2 (rx=4)`（`0xBFC50FD4..0xBFC50FF6`）。
 * **D300 A 等价/默认策略（`0xEF` 帧）**：
   * `buf[0]=0xEF`、`buf[1]=由 0x0A7202（EA）计算`、`buf[2]=buf[1]`、`buf[6]=0x00` 可直接沿用；
   * `buf[3]`：D300 无 `0xFFFF4DCF bit2` 等价机身标志 → 默认取 **`0x02`**（触发条件未置位）；
@@ -311,6 +312,7 @@ D300 A 的 F 卡口镜头串行协议集中于 **`0x0A6F00..0x0A9A00`**，收发
 * **`0x26`（8B）**：D600 `[0x48E6..89, 0x4900..01, 0x4908..09]` ↔ D300 A `[0x3F7CC..CF, 0x3F7E6..E7, 0x3F7EE..EF]`。
 * **`0xC2`（4B）**：D600 `[0x492F, 0x4930, 0x551C, 0x4931]` ↔ D300 A `[0x3F812, 0x3F813, 0x45621, 0x3F814]`。
 * **`0xFFFF4944 == 4`（负结果）**：D300 A `0x3F81F..0x3F835` 无等价 `cmp #4` 判定。
+* **补充（复核修正）**：`0xFFFF4944` 的写者不只 `0xbfc50ab0`（复位清零）——`0xbfc526e0 sb v0,0(v1)` 把 `u8[0xFFFF5565]` 拷入 `u8[0xFFFF4944]`（`v1=[0xBFCBB20C+0x1C]` 存于 `[sp+8]`）；且 `0xbfc52590` 内 `0xbfc52652 lwsp v0,4(sp)` 后 `cmpi 0x4` 比较的是 `u8[0xFFFF5565]`，不是 `u8[0xFFFF4944]`。
 
 ### 4.6 D300 A 挂接点与最大 `0xFF` 代码洞穴
 
@@ -319,7 +321,7 @@ D300 A 的 F 卡口镜头串行协议集中于 **`0x0A6F00..0x0A9A00`**，收发
 
 ### 4.7 `0xFFFF48ED` ↔ D300 A `0x0003F7D3` 与 `0xF1.rx[7]` 写入路径（**已修正旧误读**）
 
-> 旧版本节把 `buf[2]` 指向 `0xFFFF492D`、把 `buf[4]` 指向 `0xFFFF4FFF`，均已被 §4.4 最终核定更正：`buf[2]=buf[1]`（`0xFFFF5529`）；`buf[4]=u8[0xFFFF492C]`。`0xFFFF492D` 是 **`buf[5]`** 的源字节，`0xFFFF4FFF` 是构造过程中更新 `bit0` 的状态字节（用于决定 `buf[5]` 的 `v0`）。
+> 旧版本节把 `buf[2]` 指向 `0xFFFF492D`、把 `buf[4]` 指向 `0xFFFF4FFF`，均已被 §4.4 最终核定更正：`buf[2]=buf[1]`（`0xFFFF5529`）；`buf[4]=u8[0xFFFF492C]`。`0xFFFF492D` 是 **`buf[5]`** 的源字节；`0xFFFF4FFF` 在构造中只被读（其 bit0 决定 `buf[5]` 的 `v0`），实际被更新的是 `0xFFFF492C`（`buf[4]` 的源字节）的 bit2/bit0（见 §4.9）。
 
 * **`0xFFFF48ED` 大端指针命中 8 处**（已复核）：`0xBFCB9424`、`0xBFCBAF60`、`0xBFCBB210`、`0xBFCBB370`、`0xBFCBB404`、`0xBFCC0FD4`、`0xBFCC1108`、`0xBFCC1180`。
 * **D600 `0xF1` 散射表 `0xBFCC10EC`**：`[0..11] = 0xFFFF48E6..0xFFFF48F1`，`rx[7] = 0xFFFF48ED`。
@@ -330,7 +332,7 @@ D300 A 的 F 卡口镜头串行协议集中于 **`0x0A6F00..0x0A9A00`**，收发
 
 ### 4.8 `A3000111.bin` CRC-16 与 `frbox` `d300-a` 基线仿真
 
-* **`A3000111.bin` CRC-16/CCITT-FALSE**：全长 524,290 B，计算值 `0x4F36` == 文件尾 `0x4F36`（`valid = True`）。
+* **`A3000111.bin` CRC-16/XMODEM**（poly `0x1021`, init `0`；`binascii.crc_hqx(data[:-2],0)`）：全长 524,290 B，计算值 `0x4F36` == 文件尾 `0x4F36`（`valid = True`）。旧称“CCITT-FALSE”（init 0xFFFF）不准确，按 init 0xFFFF 计算得 `0x253C`，不匹配。
 * **`frbox` `d300-a` 原生基线**：`0x0A7180`（`0xC2`：`tx=1, rx=4`）；`0x0A719A`（`0xE7`：`buf=[0xE7, 0x73]`, `tx=2, rx=0`, `0x3F803=0x73`）。
 * **门控仿真**：`0x3F7F5 = 0x01` → `0xC8 (1/8)`、`0xEF (7/0)`、`0xB6 (3/0, 5ms -> 50ms)`；`0x3F7F5 = 0x04` → `0xC2 (1/4)`、`0xE7 (2/0)`。
 
@@ -342,13 +344,14 @@ D300 A 的 F 卡口镜头串行协议集中于 **`0x0A6F00..0x0A9A00`**，收发
 | `buf[1]` | `u8[0xFFFF5529]`（=buf 自身 +1） | `jal 0xBFC51238`（**`0xEA` 构造器**：`buf[0]=0xEA, tx=2, rx=0`，计算 `buf[1]∈{0,2,3}`）；`0xBFC51222..2C` 不再改写 | 由 D300 `0x0A7202`（`0xEA` 构造器，`tx=2, rx=0`，`buf[1]` 写入 `0x4562D`）计算 |
 | `buf[2]` | **`buf[1]`**（修正：不是 `0xFFFF492D`） | `0xBFC51170 lbu 0x1(s1)` → `0xBFC51172 sb 0x2(s1)` | 直接复制 `buf[1]`，无需额外来源字节 |
 | `buf[3]` | `(u8[0xFFFF4DCF] & 4) ? 1 : 2` | `0xBFC5118E lui 0xffff; 0xBFC51192 addiu 19919(0x4DCF); 0xBFC51198 btst bit2; 0xBFC511A6 sb`；`0xFFFF4DCF` 全镜像 0 处大端指针、仅 1 处指令引用 | 机身/AF 侧标志未知 → 默认 **`0x02`** |
-| `buf[4]` | **`u8[0xFFFF492C]`**（修正：不是 `0xFFFF4FFF` 本身） | 表 `[+4]=0xFFFF492C` → `s2`；`0xBFC51222 movr32 v0,r18`（r18=s2）→ `0xBFC51224 lbu` → `0xBFC51226 sb 0x4(s1)` | 无等价源 → 默认 **`0x00`**，在 `frbox` 按相关状态位单独观测 |
+| `buf[4]` | **`u8[0xFFFF492C]`**（位更新后的值；不是 `0xFFFF4FFF` 本身） | 表 `[+4]=0xFFFF492C` → `s2`；先由 `0xBFC511B8/DE/E6 movfp s2` 指向该字节完成 bit2/bit0 更新；`0xBFC51222 movr32 v0,s2` → `0xBFC51224 lbu` → `0xBFC51226 sb 0x4(s1)` | 无等价源 → 默认 **`0x00`**，在 `frbox` 按相关状态位单独观测 |
 | `buf[5]` | `u8[0xFFFF492D]`；`a3[4:2] ← v0[2:0]`（`v0=4/6`），`bclr bit0/bit1`，`bit7:5` 保留 | `0xBFC51214 lbu a3,(a2)`；`0xBFC51216 bfins a3,v0,4,2`（手册 B-34：`ry[bit2:bit1] ← rx[2:0]` → bits 4..2）；`0xBFC5121A sb`；`0xBFC5121E/220` 清 bit0/bit1；`0xBFC5122A sb 0x5(s1)` | 无等价源时用原值/`0x00` 起步观测 |
 | `buf[6]` | `0x00` | `0xBFC5122C li 0` → `0xBFC5122E sb 0x6(s1)` | 同左 |
 
-* 伴随状态更新（非 `buf[4]` 位域）：
-  * `0xFFFF493E bit2 ← 旧 bit5`（`0xBFC511B2..0xBFC511C4`）；
-  * `0xFFFF4FFF bit0 ← (旧 bit0==0 && 0xBFC4CB10()==1)`（`0xBFC511C6..0xBFC511E8`），随后该 `bit0` 参与 `buf[5]` 的 `v0` 选择：`0xFFFF4FFF bit0==1 → v0=4`；`bit0==0 → v0=6` 若 `[0xFFFF4828+0xB]&0xF==0` 或（非 0 且 `[0xFFFF4828+0xC]&0xF==0`），否则 `v0=4`。
+* **`0xFFFF492C`（即 `buf[4]` 源字节）在拷贝前的位更新**（`movfp s2` 把 fp 指向 `0xFFFF492C`）：
+  * `0xFFFF492C bit2 ← u8[0xFFFF493E] bit5`（`0xBFC511B2..0xBFC511C4`：`btst bit5 @0xFFFF493E` → `0xBFC511B8 movfp s2` → `bset/bclr bit2 @0xFFFF492C`）；
+  * `0xFFFF492C bit0 ← (u8[0xFFFF4FFF] bit0==0 && 0xBFC4CB10()==1)`（`0xBFC511C6..0xBFC511E8`：`btst bit0 @0xFFFF4FFF` → `0xBFC511DE/E6 movfp s2` → `bset/bclr bit0 @0xFFFF492C`）。
+* `0xFFFF493E` 与 `0xFFFF4FFF` 在 `0xEF` 函数中只读、未被修改；`buf[5]` 的 `v0` 选择读取 `u8[0xFFFF4FFF]` 的 bit0（原值）：`bit0==1 → v0=4`；`bit0==0 → v0=6` 若 `[0xFFFF4828+0xB]&0xF==0` 或（非 0 且 `[0xFFFF4828+0xC]&0xF==0`），否则 `v0=4`。`0xBFC511EE movfp s4` 将 fp 置为 `s4=0xFFFF4FFF` 后再做该读取。
 * `0xFFFF5529` 是缓冲 `0xFFFF5528` 的 `buf[1]` 字节本身（不是独立镜像）。
 
 ### 4.10 `frbox` `d300-a` 端到端动态仿真验证（原待办 2，通过）
@@ -366,11 +369,11 @@ D300 A 的 F 卡口镜头串行协议集中于 **`0x0A6F00..0x0A9A00`**，收发
 
 * **已收口**：
   1. D300 B `0xD0E0..0xD0E6` → `0x9F58D105..0x9F58D122` → `id = 0x26` 间接写者（`frbox` 动态实测唯一写者 PC `0x0012E45A`）；门控位为 **bit6（`btsth 0x40`）**，`0xD0E2` 输出映射 `bit5/bit4/bit3 → out0/1/2`。
-  2. D300 A ↔ D600 A 1.03 F 卡口协议对齐：`0x0560..0x056F`、23 条旧命令 + 3 条 AF-P 新增（`0xEF` / `0xB6` / `0xC8`；D600 另有旧命令 `0x22/0x25/0x27/0x28`，原表 `0x2C` 是 `0x28` 的 `rx_len`）、`0xFFFF490F = 0x40.rx[0]` ↔ `0x0003F7F5`；门控为 **`0xFFFF490F >= 3 && 0xFFFF4944 == 4`**。
+  2. D300 A ↔ D600 A 1.03 F 卡口协议对齐：`0x0560..0x056F`、23 条旧命令 + 3 条 AF-P 新增（`0xEF` / `0xB6` / `0xC8`；D600 另有旧命令 `0x22/0x25/0x27/0x28`，原表 `0x2C` 是 `0x28` 的 `rx_len`）、`0xFFFF490F = 0x40.rx[0]` ↔ `0x0003F7F5`；门控为 **`0xFFFF490F >= 3 && 0xFFFF4944 == 4`**（`0xBFC50FA4` 内部重算同一门控后用 `a2` 选 `0xC8/0xC2`）。
   3. `0xFFFF48ED` ↔ `0x0003F7D3` = `0xF1.rx[7]`（D600 `0xBFCC10EC` 与 D300 A `0x0E6720` 1:1 确认；`0x0A8F2E btsth 0x10` 判 bit4 → `0x0A719A`）。
-  4. `A3000111.bin` CRC-16/CCITT-FALSE（`0x4F36`）与本地 `frbox` `d300-a` 基线/门控路径仿真通过。
-  5. **原待办 1 已完成**：`0xEF` 帧 `buf[0..6]` 逐字节最终核定（§4.4/§4.9）：`buf[2]=buf[1]`、`buf[1]` 来自 `0xBFC51238`（`0xEA` 构造器，非 `0xE7`）、`buf[4]=u8[0xFFFF492C]`、`buf[5]` 的 `bfins a3,v0,4,2` 按 TX19A 手册 B-34 为 `a3[4:2] ← v0[2:0]`（不是 bit5:4）；D300 默认 `buf[3]=0x02`、`buf[4]=0x00`。
+  4. `A3000111.bin` CRC-16/XMODEM（`0x4F36`；poly 0x1021, init 0）与本地 `frbox` `d300-a` 基线/门控路径仿真通过。
+  5. **原待办 1 已完成**：`0xEF` 帧 `buf[0..6]` 逐字节最终核定（§4.4/§4.9）：`buf[2]=buf[1]`、`buf[1]` 来自 `0xBFC51238`（`0xEA` 构造器，非 `0xE7`）、`buf[4]=u8[0xFFFF492C]`（先更新 bit2←`0xFFFF493E` bit5、bit0←(`0xFFFF4FFF` bit0==0 && `0xBFC4CB10()==1`)）、`buf[5]` 的 `bfins a3,v0,4,2` 按 TX19A 手册 Table 4-19 为 `a3[4:2] ← v0[2:0]`（不是 bit5:4）；D300 默认 `buf[3]=0x02`、`buf[4]=0x00`。
   6. **原待办 2 已完成**：`frbox` `d300-a` 端到端动态仿真通过（§4.10：`F1.rx[7]=0x10` → `0x0A719A` → `buf=[0xE7,0x73], tx=2, rx=0, 0x3F803=0x73`；`rx[7]=0` → 3 步跳 `0x0A8F52`，`buf=[0,0], tx=0, rx=0, 0x3F803=0`）。
 * **后续待办（仅剩仿真细化/工程实现）**：
   1. 在 `frbox` 中用真实镜头响应验证 `0xEF` 默认策略 `buf[3]=0x02`、`buf[4]=0x00` 及 `buf[5]` 默认取值（`bits4:2` 位域）。
-  2. 在 D300 A 空闲区（如 `0x0F5A34`）实现 `0xEF`/`0xB6`/`0xC8` stub 并重算 CRC-16/CCITT-FALSE。
+  2. 在 D300 A 空闲区（如 `0x0F5A34`）实现 `0xEF`/`0xB6`/`0xC8` stub 并重算 CRC-16/XMODEM（`binascii.crc_hqx(data,0)`）。

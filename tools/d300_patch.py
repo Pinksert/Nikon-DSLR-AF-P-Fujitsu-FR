@@ -8,7 +8,7 @@ Runtime address mapping (verified from absolute LDI:32 + JMP/CALL @Rn targets):
     A3000111.bin : addr = file_offset + 0x80000   (512 KiB flash window, 0x80000..0xFFFFF)
     B3000111.bin : addr = file_offset + 0x40000   (7 MiB   flash window, 0x40000..0x73FFFF)
 
-Last 2 bytes of each image = CRC-16/CCITT-FALSE (poly 0x1021, init 0, big-endian),
+Last 2 bytes of each image = CRC-16/XMODEM (poly 0x1021, init 0, big-endian; binascii.crc_hqx(data,0)),
 covering everything before them. Any patch MUST recompute the CRC (done by default).
 
 No external dependencies (pure Python 3).
