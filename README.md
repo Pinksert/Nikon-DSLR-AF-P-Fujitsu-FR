@@ -27,6 +27,7 @@
 12. **D300 A ↔ D600 A 1.03 F 卡口镜头协议 1:1 对齐**：总线/引擎 `0x0A944C..0x0A95EE`（`0x0562/0x0566` 串行控制/数据），缓冲 `0x4562C/22/23/25/26/27` ↔ `0xFFFF5528/551D/551E`；**23 条旧命令**的 `tx_len/rx_len` 全部逐条核对一致（`d300a_command_table.tsv`）。D600 1.03 真正新增 **`0xB6`、`0xC8`、`0xEF` 三条**（`0xC8` 由 `0xbfc50fa4` 内部重算 AF-P 门控 `a2==1` 生成、`rx=8`，否则 `0xC2 rx=4`；`0xEF` 的 `buf[3]` 条件为 `0xFFFF4DCF bit2`）；D600 另有旧命令 `0x22/0x25/0x27/0x28`（`0x2C` 是命令 `0x28` 的 `rx_len`，不是命令），D300 独有 `0xDB`。1.03 新增门控为 **`0xFFFF490F >= 3 && 0xFFFF4944 == 4`**（不是 `<3`）；其中 **`0xFFFF490F` = 命令 `0x40 (tx1,rx7)` 回读 `rx[0]`**（散写表 `0xBFCC1060`，写者 `0xbfc527c0` 循环 `0xbfc52a5c..7e`），D300 A 等价字段 **`0x0003F7F5`**（散写表 `0x0E66B4`，`0x0A8922..0x0A894A`）；`0xFFFF4944` 由 `0xbfc50ab0` 复位清零，另由 `0xbfc526e0` 从 `u8[0xFFFF5565]` 拷贝写入（且 `0xbfc52590` 门控比较的是 `0xFFFF5565==4`）。
 13. **D300 A 移植挂接点已定**：`0x0A7180`（`0xC2` 构造前 10 B 独立指令）、`0x0A719A`（`0xE7` 前 12 B）；最大 `0xFF` 洞穴 `0x0F5A31..0x0F8000`（9,679 B，另有 3 处 ≥2.9 KB）。移植门控应以 `0x0003F7F5 >= 3`（`0x40.rx[0]`）叠加 `0xF1/0x26` 镜头标识位构造，不能照搬 `0x4944==4`。
 14. **`0xEF` 帧 `buf[0..6]` 最终核定（原待办 1/2 完成）**：`buf[1]` 由 `0xBFC51238`（`0xEA` 构造器，非 `0xE7`）计算；`buf[2]=buf[1]`；`buf[3]=(u8[0xFFFF4DCF]&4)?1:2`（D300 默认 `0x02`）；`buf[4]=u8[0xFFFF492C]`（D300 默认 `0x00`；读取前先做 `0xFFFF492C bit2←0xFFFF493E bit5`、`bit0←(0xFFFF4FFF bit0==0 && 0xBFC4CB10()==1)`，`0xFFFF493E/4FFF` 只读）；`buf[5]=u8[0xFFFF492D]` 经 `BFINS a3,v0,4,2`（TX19A 手册 Table 4-19：`a3[4:2]←v0[2:0]`，不是 bit5:4）后清 bit0/bit1；`buf[6]=0`。`frbox d300-a` E2E：`0xF1.rx[7]=0x10`（0x3F7D3 bit4=1）→ `0x0A719A`，`buf=[E7,73], tx=2, rx=0, 0x3F803=0x73`；`rx[7]=0` 则 3 步跳 `0x0A8F52`，`buf/tx/rx=0`（详见 `docs/D300_AFP_export_v2_verification.md` §6 与导出 §4.9/§4.10）
+15. **D300 A AF-P 最小 stub 已实现并用 frbox 验证**：`tools/d300_afp_stub.py` 在 `0x0F5A34` 写入 328 B 的 `0xEF/0xB6/0xC8` FR stub，挂接 `0x0A719A`（E7→EF）、`0x0A7180`（C2→C8）、`0x0A8864`（C8 回读散写）与 `0x0A6B5E`（B6），并重算 CRC-16/XMODEM（`0x4F36→0x2A0A`）。门控为 `u8[0x3F7F5]>=3`（`0x40.rx[0]`）；`0xEF` 默认帧 `buf=[EF,EA结果,EA结果,02,00,18,00], tx=7, rx=0`（`buf[5]` bits4:2=110）；`0xC8` 回读 8 字节落 `3F812/3F813/45621/3F814/45680..45683`。`frbox` 通过真实 `0x40/0xC2/0xF1` 响应经 `0x0A8450` 驱动，10/10 用例通过（详见 `docs/D300_AFP_stub_report.md`、`data/d300_afp_frbox_results.json`）。
 
 ---
 
@@ -56,6 +57,7 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 | `D300_lens_struct_verification.md` | D300 B `0x9F58D105` 镜头结构外部导出（v1）复核 + 引用点全为读者排查 |
 | `D300_AFP_export_v2_verification.md` | **D300 导出（v2→最新 376 行版）完整复核**：D300 B PTP 回调（门控 bit6）/同步表 `id=0x26`/写者/回调 0x12F40A、D300 A 与 D600 A 命令对照（23 旧 + 3 新：`0xB6/0xC8/0xEF`）、勘误 E1–E10（门控 `490F>=3`、`0x2C` 非命令、`0xEF` 常量 `0xFFFF4DCF` 等）、以及 §6 对第三版导出的增量核验：`0xEF` 帧 `buf[0..6]` 最终核定（`buf[2]=buf[1]`、`buf[4]=u8[0xFFFF492C]`、`buf[1]` 来自 `0xBFC51238`=`0xEA` 构造器、`buf[5]` 的 `BFINS a3,v0,4,2` 按 TX19A 手册 B-34 为 `a3[4:2]←v0[2:0]` 而非 bit5:4）与 `frbox d300-a` E2E 阴性/阳性结果一致性核对（两项原待办已完成） |
 | `D300_AFP_emulator_export.md` / `D300_AFP_analysis_export_prev346.md` / `D300_AFP_analysis_export_latest.md` | 外部导出原文存档（v1 9.3 KB / 同步前 346 行版 / 已同步修正的最新 376 行版） |
+| `D300_AFP_stub_report.md` | **D300 A AF-P 最小 stub 实现与 frbox 验证**：`0x0F5A34` 处 `0xEF/0xB6/0xC8` FR stub 设计、4 个挂接点与字节级补丁、EF 默认策略（`buf[3]=02,buf[4]=00,buf[5]=18`）、C8 回读表、CRC-16/XMODEM、10 项 frbox 真实镜头响应用例结果与局限 |
 
 ### data/
 
@@ -70,6 +72,7 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 | `d300a_regions.tsv` | D300 A 按 `st rp,@-r15` 序言重建的区域（供调用图/外设聚类参考） |
 | `d300_inrange_vs_d600.tsv` | D300 `0x170000–0x179000` 函数 vs D600 B 的指纹匹配 |
 | `d600a_globals.tsv` | 33 个共有函数的 ROM 指针表地址与 RAM 地址解析清单（LUI/ADDIU 复原） |
+| `d300_afp_frbox_results.json` | D300 A AF-P stub 的 frbox 端到端验证结果（10 用例，含每项 pass/detail、stub 标签地址与 CRC） |
 | `a_clean_diffs.txt` | 33 个共有函数 1.02↔1.03 干净反汇编差分（含新增 `490F>=3 && 4944==4` 门控与各新路径；旧文档中 `<3` 为误读，已更正） |
 | `d300a_command_table.tsv` | D300 A 23 条 F 卡口命令 × 构造点（cmd/tx/rx 存储 PC）× tx_len / rx_len（自动提取 + 反汇编核对） |
 | `d600a_103_command_table.tsv` | D600 A 1.03 全部 31 个 `buf[0]` 写入（29 条带 tx/rx 的命令 + `0x11/0x14` 状态写）× 构造点/长度/1.02 是否存在/v2 导出逐行核对结果 |
@@ -88,6 +91,8 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 | `a_resolve.py` | TX19A LUI/ADDIU 全局寻址解析：把 `addiu rX,-0xNNNN` 当 LUI 复原 RAM(0xFFFF0000)/ROM 表地址 |
 | `a_resolve2.py` / `a_resolve3.py` | 函数内符号执行 + ROM 指针表传播，统计 RAM 字段读写者 |
 | `a_resolve4.py` | 按存储字节跨度（sb/sh/sw）统计目标字节的覆盖写入 |
+| `d300_afp_stub.py` | D300 A AF-P stub 生成器：写入 `0x0F5A34` stub、挂接 `0x0A719A/0x0A7180/0x0A8864/0x0A6B5E`、重算 CRC-16/XMODEM |
+| `d300_afp_frbox_verify.py` | frbox 端到端验证：真实 `0x40/0xC2/0xF1` 响应 → EF/E7/C8/C2/B6 断言（10 项） |
 | `tx19a_dis.py` | **TX19A 完整指令解码器**（16 位 ISA + EXTEND 32 位 + RRR/RR/SPECIAL 扩展，规则移植自 JollyRogerXP 的 TX19A IDA 插件） |
 | `tx19a_ext.py` | 仅对 Ghidra `<undecoded>` 行补充解码的轻量版本 |
 | `tx19a_census.py` | 含 TX 位操作(btst/bext/bclr/bset/bins)的 TX19A 符号执行 RAM 读写普查 |

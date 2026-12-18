@@ -1,0 +1,60 @@
+{
+  "image": "A3000111_afp.bin",
+  "crc16_xmodem": "0x2a0a",
+  "stub_bytes": 328,
+  "labels": {
+    "c8_table": "0xf5a34",
+    "ef_stub": "0xf5a54",
+    "ef_fallback": "0xf5ab0",
+    "c2c8_stub": "0xf5ac2",
+    "c2_fallback": "0xf5ae8",
+    "scat_stub": "0xf5af8",
+    "scat_c2": "0xf5b0a",
+    "scat_c8": "0xf5b10",
+    "b6_stub": "0xf5b3e",
+    "b6_skip": "0xf5b72"
+  },
+  "tests": {
+    "EF_default_fields": {
+      "pass": true,
+      "detail": "buf=['0xef', '0x0', '0x0', '0x2', '0x0', '0x18', '0x0'] tx=7 rx=0 (rx0=0x04)"
+    },
+    "EF_buf2_eq_buf1": {
+      "pass": true,
+      "detail": "buf=['0xef', '0x3', '0x3', '0x2', '0x0', '0x18', '0x0'] tx=7 rx=0 (buf[1] non-zero)"
+    },
+    "EF_gate_below3_falls_back_to_E7": {
+      "pass": true,
+      "detail": "rx0=0x02 -> buf=['0xe7', '0x72', '0x0', '0x0', '0x0', '0x0', '0x0'] tx=2 rx=0"
+    },
+    "EF_gate_boundary_3_selects_EF": {
+      "pass": true,
+      "detail": "rx0=0x03 -> buf=['0xef', '0x0', '0x0', '0x2', '0x0', '0x18', '0x0'] tx=7 rx=0"
+    },
+    "C2_gate_below3": {
+      "pass": true,
+      "detail": "gate=0x02 -> buf0=0xc2 tx=1 rx=4"
+    },
+    "C8_gate_true": {
+      "pass": true,
+      "detail": "gate=0x03 -> buf0=0xc8 tx=1 rx=8"
+    },
+    "C8_readback_scatter": {
+      "pass": true,
+      "detail": "{'3F812': '0x10', '3F813': '0x11', '45621': '0x12', '3F814': '0x13', '45680': '0x14', '45681': '0x15', '45682': '0x16', '45683': '0x17'}"
+    },
+    "C8_readback_absent_in_orig": {
+      "pass": true,
+      "detail": "orig 3F812=0x0 45680=0x0"
+    },
+    "B6_gate_below3_no_frame": {
+      "pass": true,
+      "detail": "gate=0x02 buf=['0x0', '0x0', '0x0'] tx=0 rx=0 stub_calls=['0xa8f10'] stop=到达停止点 0x000A6B64"
+    },
+    "B6_gate_true_frame": {
+      "pass": true,
+      "detail": "gate=0x03 buf=['0xb6', '0x0', '0x0'] tx=3 rx=0 stub_calls=['0xa8f10'] stop=到达停止点 0x000A6B64"
+    }
+  },
+  "fails": []
+}
