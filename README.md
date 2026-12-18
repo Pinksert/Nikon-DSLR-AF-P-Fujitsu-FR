@@ -60,6 +60,7 @@ tools/ghidra_scripts/  Ghidra 定向反汇编脚本（FR / MIPS16）
 | `D300_AFP_emulator_export.md` / `D300_AFP_analysis_export_prev346.md` / `D300_AFP_analysis_export_latest.md` | 外部导出原文存档（v1 9.3 KB / 同步前 346 行版 / 已同步修正的最新 376 行版） |
 | `D300_AFP_stub_report.md` | **D300 A AF-P 最小 stub 实现与 frbox 验证**：`0x0F5A34` 处 358 B `0xEF/0xB6/0xC8` stub、4 个挂接点与字节级补丁、门控 `3F7F5>=3 && 3F824==4`（§7 三元字段映射考证与决定性证据）、EF 默认策略、C8 回读表、CRC `0xE38C`、18 项 frbox 用例（含真实 `0x0A82E2` 提交链路与回归）与局限 |
 
+| `D300_AFP_porting_guide.md` | **D300 移植总路线**：A 侧已完成的 0xEF/0xB6/0xC8 最小 stub 与挂接点、状态字段映射与门控、A 侧剩余（14 处门控/0xB6 状态机/C8 消费）、B 侧镜头识别 `0x9F58D105`/PTP/同步链路、分阶段施工顺序与 E 型光圈/刷写风险 |
 ### data/
 
 | 文件 | 内容 |
