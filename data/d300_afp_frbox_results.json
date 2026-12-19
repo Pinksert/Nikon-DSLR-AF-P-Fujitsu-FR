@@ -1,7 +1,7 @@
 {
   "image": "A3000111_afp.bin",
-  "crc16_xmodem": "0xe38c",
-  "stub_bytes": 358,
+  "crc16_xmodem": "0x8f75",
+  "stub_bytes": 624,
   "labels": {
     "c8_table": "0xf5a34",
     "ef_stub": "0xf5a54",
@@ -12,7 +12,13 @@
     "scat_c2": "0xf5b1e",
     "scat_c8": "0xf5b24",
     "b6_stub": "0xf5b52",
-    "b6_skip": "0xf5b90"
+    "b6_gate_false": "0xf5b6a",
+    "b6_active": "0xf5b74",
+    "b6_poll_loop": "0xf5bea",
+    "b6_poll_body": "0xf5bfe",
+    "b6_poll_skip_complete": "0xf5c80",
+    "b6_poll_after_consume": "0xf5c80",
+    "b6_poll_back": "0xf5c9e"
   },
   "tests": {
     "EF_default_fields": {
@@ -57,19 +63,19 @@
     },
     "B6_gate_rx0_below3_no_frame": {
       "pass": true,
-      "detail": "3F7F5=0x02 3F824=0x04 buf=['0x0', '0x0', '0x0'] tx=0 rx=0 stub_calls=['0xa8f10'] stop=到达停止点 0x000A6B64"
+      "detail": "3F7F5=0x02 3F824=0x04 buf=['0x0', '0x0', '0x0'] tx=0 rx=0 poll_state=0 flags=0 cnt=0 transports=0 stub_calls_n=1 stop=到达停止点 0x000A6B64"
     },
     "B6_gate_state_3F824_not4_no_frame": {
       "pass": true,
-      "detail": "3F7F5=0x03 3F824=0x00 buf=['0x0', '0x0', '0x0'] tx=0 rx=0 stub_calls=['0xa8f10'] stop=到达停止点 0x000A6B64"
+      "detail": "3F7F5=0x03 3F824=0x00 buf=['0x0', '0x0', '0x0'] tx=0 rx=0 poll_state=0 flags=0 cnt=0 transports=0 stub_calls_n=1 stop=到达停止点 0x000A6B64"
     },
     "B6_gate_true_frame": {
       "pass": true,
-      "detail": "3F7F5=0x03 3F824=0x04 buf=['0xb6', '0x0', '0x0'] tx=3 rx=0 stub_calls=['0xa8f10'] stop=到达停止点 0x000A6B64"
+      "detail": "3F7F5=0x03 3F824=0x04 buf=['0xc8', '0x0', '0x0'] tx=1 rx=8 poll_state=0 flags=0 cnt=0 transports=11 stub_calls_n=33 stop=到达停止点 0x000A6B64"
     },
     "integrated_B6_then_EF": {
       "pass": true,
-      "detail": "3F824=0x4 buf[0] write seq=['0xb6', '0xea', '0xef'] final=['0xef', '0x3', '0x3', '0x2', '0x0', '0x18', '0x0'] tx=7 rx=0"
+      "detail": "3F824=0x4 buf[0] write seq=['0xb6', '0xc8', '0xc8', '0xea', '0xef'] consumed=['0x24', '0x25', '0x27', '0x29'] rawC8=['0x24', '0x25', '0x0', '0x29'] poll_state=0 flags=2 cnt=8 final=['0xef', '0x3', '0x3', '0x2', '0x0', '0x18', '0x0'] tx=7 rx=0"
     },
     "regression_E7_fallback_matches_stock": {
       "pass": true,

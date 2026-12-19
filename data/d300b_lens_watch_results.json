@@ -1,0 +1,38 @@
+{
+  "image": "B3000111.bin",
+  "tests": {
+    "descriptor_0x1BC280_id26": {
+      "pass": true,
+      "detail": "ram_addr=0x9F58D105 len=0x1E flag=0 on_update=0x0012F40A"
+    },
+    "sync_table_0x1CA934_id26": {
+      "pass": true,
+      "detail": "id=38 ram_addr=0x9F58D105 len=0x1E"
+    },
+    "task5_entry_0x54C7C": {
+      "pass": true,
+      "detail": "40000000 0012DFAE 9F8036A4 00000000 68000218 00060005"
+    },
+    "handler_call_sites": {
+      "pass": true,
+      "detail": "{'0x12dfd0': '0x12e1ec', '0x12dfe0': '0x12e326', '0x12dff0': '0x12e412', '0x12dffe': '0x12e674'}"
+    },
+    "selector_0x12E1EC": {
+      "pass": true,
+      "detail": "steps=61 D858=0x1bc280 writes=[('0x9f58d858', '0x12e274')]"
+    },
+    "writer_0x12E412_watch": {
+      "pass": true,
+      "detail": "steps=143 watched=[('0x9f58d106', '0xa1', '0x12e45a'), ('0x9f58d105', '0xa0', '0x12e45a')] writes=30 order=0x9F58D122..0x9F58D105 pc=0x12E45A"
+    },
+    "handler_chain_0x12DFF0_to_0x12F40A": {
+      "pass": true,
+      "detail": "steps=194 stop_pc=0x12E000 missing=[] watched=[('0x9f58d106', '0xa1', '0x12e45a'), ('0x9f58d105', '0xa0', '0x12e45a'), ('0x9f58d105', '0xa0', '0x12f416'), ('0x9f58d105', '0xa0', '0x0'), ('0x9f58d106', '0xa1', '0x0')]"
+    },
+    "gate_0x12E326_slot_updates": {
+      "pass": true,
+      "detail": "steps=60 DA7C=0x26 DA86=0x8 writes=[('0x9f58da86', '0x8', '0x12e37c'), ('0x9f58da7c', '0x26', '0x12e38a')]"
+    }
+  },
+  "fails": []
+}

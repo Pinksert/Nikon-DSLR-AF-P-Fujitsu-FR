@@ -38,8 +38,31 @@ class Sim:
         self.Runner = Runner
         self.rom = rom
 
-    def fresh(self, stubs=()):
-        return self.Runner(self.rom, 0x80000, depth_limit=12, stubs=set(stubs))
+    def fresh(self, stubs=(), c8_responses=None):
+        r = self.Runner(self.rom, 0x80000, depth_limit=12, stubs=set(stubs))
+        orig = r._on_call
+        state = {'c8': 0}
+
+        def hook(cpu, target, pc):
+            res = orig(cpu, target, pc)
+            if res and target in r.stubs:
+                if target in (0x0A8F58, 0x0A8F10):
+                    cpu.r[4] = 0
+                elif target == 0x0A7F10:
+                    cpu.r[4] = 0
+                    if (c8_responses is not None
+                            and r.m.ram.get(0x4562C, 0) == 0xC8):
+                        data = c8_responses[min(state['c8'], len(c8_responses) - 1)]
+                        state['c8'] += 1
+                        if data is not None:
+                            r.m.ram[0x45627] = 0xC8
+                            r.m.ram[0x45626] = len(data)
+                            for i, v in enumerate(data):
+                                r.m.ram[0x4562C + i] = v
+            return res
+
+        r.cpu.call_hook = hook
+        return r
 
 
 def sb(r, a, v):
@@ -107,14 +130,22 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument('--frbox', default=DEFAULT_FRBOX)
     ap.add_argument('--src', default=None)
-    ap.add_argument('--patched', default=os.path.join(HERE, 'A3000111_afp.bin'))
+    ap.add_argument('--patched', default=None)
     ap.add_argument('--json', default=os.path.join(HERE, 'd300_afp_frbox_results.json'))
     args = ap.parse_args()
 
     src_path = os.path.abspath(args.src) if args.src else S.default_src()
-    info = S.make_image(src_path, os.path.abspath(args.patched))
-    rom = open(args.patched, 'rb').read()
-    results = {'image': os.path.basename(args.patched), 'crc16_xmodem': hex(info['crc']),
+    if args.patched:
+        patched_path = os.path.abspath(args.patched)
+    else:
+        patched_path = os.path.join(HERE, 'A3000111_afp.bin')
+        if not os.path.exists(patched_path):
+            import tempfile
+            fd, patched_path = tempfile.mkstemp(prefix='A3000111_afp_', suffix='.bin')
+            os.close(fd)
+    info = S.make_image(src_path, patched_path)
+    rom = open(patched_path, 'rb').read()
+    results = {'image': os.path.basename(patched_path), 'crc16_xmodem': hex(info['crc']),
                'stub_bytes': info['length'], 'labels': {k: hex(v) for k, v in info['labels'].items()},
                'tests': {}}
     fails = []
@@ -201,7 +232,7 @@ def main():
             (0x02, 0x04, 'B6_gate_rx0_below3_no_frame', False),
             (0x03, 0x00, 'B6_gate_state_3F824_not4_no_frame', False),
             (0x03, 0x04, 'B6_gate_true_frame', True)]:
-        r = sim.fresh(stubs={0x0A8F10, 0x0A8F58, 0x0A7F10})
+        r = sim.fresh(stubs={0x0A8F10, 0x0A8F58, 0x0A7F10, 0x0A8450})
         sb(r, 0x3f7f5, g1)
         sb(r, 0x3f824, g2)
         sb(r, 0x45667, 0)               # skip the 0x45667 delay branch
@@ -209,16 +240,24 @@ def main():
         r.run(0x0A6A30, max_steps=20000, stop_pcs={0x0A6B64})
         frm = (gb(r, 0x4562c), gb(r, 0x4562d), gb(r, 0x4562e), gb(r, 0x45622), gb(r, 0x45623))
         stub_calls = [hex(t) for t, pc, a, why in r.stub_log]
+        trans = stub_calls.count('0xa7f10')
         if exp_b6:
-            ok = frm == (0xB6, 0, 0, 3, 0) and '0xa8f10' in stub_calls
+            ok = (frm == (0xC8, 0, 0, 1, 8) and '0xa8f10' in stub_calls
+                  and gb(r, 0x45684) == 0 and gb(r, 0x45685) == 0
+                  and gb(r, 0x45686) == 0
+                  and trans == 11 and stub_calls.count('0xa8450') == 10)
         else:
-            ok = frm == (0, 0, 0, 0, 0) and '0xa8f10' in stub_calls
+            ok = (frm == (0, 0, 0, 0, 0) and '0xa8f10' in stub_calls
+                  and trans == 0)
         check(tag, ok,
               f"3F7F5={g1:#04x} 3F824={g2:#04x} buf={[hex(x) for x in frm[:3]]} tx={frm[3]} rx={frm[4]} "
-              f"stub_calls={stub_calls} stop={r.ret_reason}")
+              f"poll_state={gb(r,0x45684)} flags={gb(r,0x45685)} cnt={gb(r,0x45686)} "
+              f"transports={trans} stub_calls_n={len(stub_calls)} stop={r.ret_reason}")
 
-    # --- T5: integrated 0x0A6A30 r4=4 flow: B6 -> 0x0A8F10 -> EF ---
-    r = sim.fresh(stubs={0x0A8F58, 0x0A7F10})
+    # --- T5: integrated 0x0A6A30 r4=4 flow: B6 -> C8 polls -> 0x0A8F10 -> EF ---
+    rx_nc = [0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17]   # rx[6]=0x16: bit0=0
+    rx_ok = [0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x27, 0x29]   # rx[6]=0x27: bit0=1
+    r = sim.fresh(stubs={0x0A8F58, 0x0A7F10}, c8_responses=[rx_nc, rx_ok])
     respond(r, 0x40, [0x04, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66])
     respond(r, 0xC2, [0x60, 0x60, 0x01, 0x05])
     respond(r, 0xF1, [0] * 7 + [0x10] + [0] * 18)
@@ -230,13 +269,20 @@ def main():
     r.m.all_writes.clear()
     r.cpu.steps = 0
     r.run(0x0A6A30, max_steps=20000, stop_pcs={0x0A6B64})
-    buf0_seq = [v for a, n, v, pc in r.m.all_writes if a == 0x4562c]
+    buf0_seq = [v for a, n, v, pc in r.m.all_writes if a == 0x4562c and pc != 0]
     out = ef_frame(r)
+    consumed = [gb(r, a) for a in (0x45687, 0x45688, 0x45689, 0x4568a)]
+    raw_c8 = [gb(r, a) for a in (0x45680, 0x45681, 0x45682, 0x45683)]
     check('integrated_B6_then_EF',
-          buf0_seq[:3] == [0xB6, 0xEA, 0xEF]
+          buf0_seq[:5] == [0xB6, 0xC8, 0xC8, 0xEA, 0xEF]
+          and consumed == rx_ok[4:8]
+          and raw_c8 == [0x24, 0x25, 0x00, 0x29]
+          and gb(r, 0x45684) == 0 and gb(r, 0x45685) == 2 and gb(r, 0x45686) == 8
           and out['buf'] == [0xEF, 0x03, 0x03, 0x02, 0x00, 0x18, 0x00]
           and out['tx_len'] == 7 and out['rx_len'] == 0,
           f"3F824={committed:#x} buf[0] write seq={[hex(x) for x in buf0_seq]} "
+          f"consumed={[hex(x) for x in consumed]} rawC8={[hex(x) for x in raw_c8]} "
+          f"poll_state={gb(r,0x45684)} flags={gb(r,0x45685)} cnt={gb(r,0x45686)} "
           f"final={[hex(x) for x in out['buf']]} tx={out['tx_len']} rx={out['rx_len']}")
 
     # --- T6: gate-false regressions vs stock image (non-stack RAM must match) ---

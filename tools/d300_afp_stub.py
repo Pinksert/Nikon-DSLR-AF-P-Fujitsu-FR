@@ -62,6 +62,20 @@ GATE_STATE = 0x3F824     # committed mode byte               <-> D600 0xFFFF4944
 C8_TABLE_VA = CAVE_VA
 C8_SLOTS = [0x45680, 0x45681, 0x45682, 0x45683]  # new slots for rx[4..7]
 
+# AF-P B6 polling state machine (D600 0xFFFF5523/0xFFFF493B model) and C8
+# read-back consumption slots, all carved out of D300's unused 0x45674+ area.
+POLL_STATE = 0x45684      # 0 = idle, 9 = B6/C8 polling active (<-> D600 0xFFFF5523)
+POLL_FLAGS = 0x45685      # bit0 busy/active (<-> D600 0xFFFF4525 bit0); bit1 completed
+POLL_COUNT = 0x45686      # remaining poll attempts (safety cap 10)
+C8_CONSUMED = [0x45687, 0x45688, 0x45689, 0x4568A]  # consumed copies of rx[4..7]
+POLL_MAX = 10
+DELAY_FN = 0x0A8F58       # D300 delay loop (r4 counts)
+TRANSPORT = 0x0A7F10      # D300 protocol transport (send + wait response)
+RESP_DISPATCH = 0x0A8450  # D300 response scatter dispatcher
+PREP_418 = 0x0A7BBC       # D300 0x41834/0x41836 timing/state prepare
+B6_DELAY = 0x187          # 5 ms class delay in D300 units (10 x = 0xF43 = 50 ms)
+C8_POLL_DELAY = 0xF43     # 50 ms between C8 polls
+
 # EF defaults
 EF_BUF3 = 0x02
 EF_BUF4 = 0x00
@@ -104,6 +118,15 @@ class Asm:
 
     def cmp(self, rj, ri):
         self.emit(struct.pack('>H', 0xAA00 | (rj << 4) | ri))
+
+    def btstl(self, u4, reg):
+        """BTSTL #u4, @reg (tests bit u4 of the byte at [reg])."""
+        assert 0 <= u4 < 16
+        self.emit(struct.pack('>H', 0x8800 | (u4 << 4) | reg))
+
+    def add2(self, raw4, reg):
+        """ADD2 #signed4, reg (raw4 = two's-complement 4-bit immediate)."""
+        self.emit(struct.pack('>H', 0xA500 | ((raw4 & 0xF) << 4) | reg))
 
     def bcc(self, op, label):
         """op = 0xE000|cc<<8 (e.g. 0xE2 beq, 0xE3 bne, 0xEA blt)."""
@@ -277,36 +300,141 @@ def build_stubs(orig):
     asm.emit(bytes(blk))
 
     # ---------------- B6 stub (hooked from 0x0A6B5E) ----------------
+    # Gate false: original behaviour (call 0x0A8F10, i.e. E7 path).
+    # Gate true:  B6 frame -> state=9/flags bit0 -> delay 5ms -> 0x0A7BBC ->
+    #             0x0A7F10(B6) -> poll loop { build C8(tx=1,rx=8), delay 50ms,
+    #             0x0A7F10(C8), 0x0A8450 scatter, consume rx[4..7] } until
+    #             rx[6] bit0 (D600 0xFFFF493B bit0) or 10 attempts/timeout;
+    #             then continue the original 0x0A8F10 call.
     asm.label('b6_stub')
     asm.st_rp()                          # save return addr (0x0A6B64)
     asm.ldi20(1, GATE_BYTE)
     asm.ldub(1, 0)
     asm.cmpi(3, 0)
-    asm.blt('b6_skip')
+    asm.blt('b6_gate_false')
     asm.ldi20(1, GATE_STATE)
     asm.ldub(1, 0)
     asm.cmpi(4, 0)
-    asm.bne('b6_skip')
+    asm.bne('b6_gate_false')
+    asm.bra('b6_active')
+    asm.label('b6_gate_false')
+    asm.ldi20(12, A8F10)
+    asm.call_reg(12)                     # original E7 gate call
+    asm.ld_rp()
+    asm.ret()
+
+    asm.label('b6_active')
+    # B6 frame buf=[0xB6,0,0], tx=3, rx=0
     asm.ldi20(12, BUF)
     asm.ldi8(0, 0xB6)
-    asm.stb(12, 0)                       # buf[0]=0xB6
+    asm.stb(12, 0)
     asm.ldi20(12, BUF + 1)
     asm.ldi8(0, 0x00)
-    asm.stb(12, 0)                       # buf[1]=0
+    asm.stb(12, 0)
     asm.ldi20(12, BUF + 2)
     asm.ldi8(0, 0x00)
-    asm.stb(12, 0)                       # buf[2]=0
+    asm.stb(12, 0)
     asm.ldi20(12, TX_LEN)
     asm.ldi8(0, 3)
-    asm.stb(12, 0)                       # tx_len=3
+    asm.stb(12, 0)
     asm.ldi20(12, RX_LEN)
     asm.ldi8(0, 0)
-    asm.stb(12, 0)                       # rx_len=0
-    asm.label('b6_skip')
+    asm.stb(12, 0)
+    # poll state: POLL_STATE=9, POLL_FLAGS=1 (busy), POLL_COUNT=POLL_MAX
+    asm.ldi20(0, POLL_STATE)
+    asm.ldi8(1, 9)
+    asm.stb(0, 1)
+    asm.ldi20(0, POLL_FLAGS)
+    asm.ldi8(1, 1)
+    asm.stb(0, 1)
+    asm.ldi20(0, POLL_COUNT)
+    asm.ldi8(1, POLL_MAX)
+    asm.stb(0, 1)
+    # clear consumed status slots (0x45687..0x4568A)
+    for _slot in C8_CONSUMED:
+        asm.ldi20(0, _slot)
+        asm.ldi8(1, 0)
+        asm.stb(0, 1)
+    # 5 ms delay, then prepare and send B6
+    asm.ldi20(4, B6_DELAY)
+    asm.call_abs(DELAY_FN)
+    asm.ldi20(12, PREP_418)
+    asm.call_reg(12)
+    asm.ldi20(12, TRANSPORT)
+    asm.call_reg(12)
+
+    # ---- poll loop ----
+    asm.label('b6_poll_loop')
+    asm.ldi20(0, POLL_STATE)
+    asm.ldub(0, 0)
+    asm.cmpi(0, 0)
+    asm.bne('b6_poll_body')               # short forward over inline exit
+    # state==0: finish by calling original 0x0A8F10 and return
     asm.ldi20(12, A8F10)
-    asm.call_reg(12)                     # continue the original 0x0A8F10 gate call
-    asm.ld_rp()                          # restore return addr
+    asm.call_reg(12)
+    asm.ld_rp()
     asm.ret()
+
+    asm.label('b6_poll_body')
+    # C8 frame buf=[0xC8], tx=1, rx=8
+    asm.ldi20(12, BUF)
+    asm.ldi8(0, 0xC8)
+    asm.stb(12, 0)
+    asm.ldi20(12, TX_LEN)
+    asm.ldi8(0, 1)
+    asm.stb(12, 0)
+    asm.ldi20(12, RX_LEN)
+    asm.ldi8(0, 8)
+    asm.stb(12, 0)
+    # 50 ms poll interval
+    asm.ldi20(4, C8_POLL_DELAY)
+    asm.call_abs(DELAY_FN)
+    # transport C8; r4!=0 -> skip dispatch/consume (same as D600 bfc53500)
+    asm.ldi20(12, TRANSPORT)
+    asm.call_reg(12)
+    asm.cmpi(0, 4)
+    asm.bne('b6_poll_after_consume')
+    # response scatter through D300's real dispatcher (0x45627 cmd/rx buffer)
+    asm.ldi20(12, RESP_DISPATCH)
+    asm.call_reg(12)
+    # consume C8 rx[4..7] (raw slots 0x45680..0x45683) into C8_CONSUMED
+    for src, dst in zip(C8_SLOTS, C8_CONSUMED):
+        asm.ldi20(0, src)
+        asm.ldub(0, 1)
+        asm.ldi20(12, dst)
+        asm.stb(12, 1)
+    # completion = consumed rx[6] (C8_CONSUMED[2]) bit0, D600 0xFFFF493B bit0
+    asm.ldi20(0, C8_CONSUMED[2])
+    asm.btstl(1, 0)
+    asm.beq('b6_poll_skip_complete')
+    # complete: clear raw rx[6], POLL_STATE=0, POLL_FLAGS=2 (done)
+    asm.ldi20(0, C8_SLOTS[2])
+    asm.ldi8(1, 0)
+    asm.stb(0, 1)
+    asm.ldi20(0, POLL_STATE)
+    asm.ldi8(1, 0)
+    asm.stb(0, 1)
+    asm.ldi20(0, POLL_FLAGS)
+    asm.ldi8(1, 2)
+    asm.stb(0, 1)
+    asm.label('b6_poll_skip_complete')
+
+    asm.label('b6_poll_after_consume')
+    # decrement POLL_COUNT; zero -> timeout: POLL_STATE=0, POLL_FLAGS=0
+    asm.ldi20(0, POLL_COUNT)
+    asm.ldub(0, 1)
+    asm.add2(15, 1)                       # r1 -= 1
+    asm.stb(0, 1)
+    asm.cmpi(0, 1)
+    asm.bne('b6_poll_back')
+    asm.ldi20(0, POLL_STATE)
+    asm.ldi8(1, 0)
+    asm.stb(0, 1)
+    asm.ldi20(0, POLL_FLAGS)
+    asm.ldi8(1, 0)
+    asm.stb(0, 1)
+    asm.label('b6_poll_back')
+    asm.jump_abs(asm.labels['b6_poll_loop'], reg=13)
 
     asm.resolve()
     return asm
