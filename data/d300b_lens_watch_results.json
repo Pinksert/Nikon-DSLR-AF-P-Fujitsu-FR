@@ -7,7 +7,7 @@
     },
     "sync_table_0x1CA934_id26": {
       "pass": true,
-      "detail": "id=38 ram_addr=0x9F58D105 len=0x1E"
+      "detail": "id=38 (0x26) ram_addr=0x9F58D105 len=0x1E"
     },
     "task5_entry_0x54C7C": {
       "pass": true,

@@ -38,10 +38,10 @@ class Sim:
         self.Runner = Runner
         self.rom = rom
 
-    def fresh(self, stubs=(), c8_responses=None):
+    def fresh(self, stubs=(), c8_responses=None, c8_fail_first=False):
         r = self.Runner(self.rom, 0x80000, depth_limit=12, stubs=set(stubs))
         orig = r._on_call
-        state = {'c8': 0}
+        state = {'c8': 0, 'failed': False}
 
         def hook(cpu, target, pc):
             res = orig(cpu, target, pc)
@@ -52,13 +52,17 @@ class Sim:
                     cpu.r[4] = 0
                     if (c8_responses is not None
                             and r.m.ram.get(0x4562C, 0) == 0xC8):
-                        data = c8_responses[min(state['c8'], len(c8_responses) - 1)]
-                        state['c8'] += 1
-                        if data is not None:
-                            r.m.ram[0x45627] = 0xC8
-                            r.m.ram[0x45626] = len(data)
-                            for i, v in enumerate(data):
-                                r.m.ram[0x4562C + i] = v
+                        if c8_fail_first and not state['failed']:
+                            state['failed'] = True
+                            cpu.r[4] = 1   # transport failure: no scatter/consume
+                        else:
+                            data = c8_responses[min(state['c8'], len(c8_responses) - 1)]
+                            state['c8'] += 1
+                            if data is not None:
+                                r.m.ram[0x45627] = 0xC8
+                                r.m.ram[0x45626] = len(data)
+                                for i, v in enumerate(data):
+                                    r.m.ram[0x4562C + i] = v
             return res
 
         r.cpu.call_hook = hook
@@ -135,14 +139,18 @@ def main():
     args = ap.parse_args()
 
     src_path = os.path.abspath(args.src) if args.src else S.default_src()
+    is_temp = False
     if args.patched:
         patched_path = os.path.abspath(args.patched)
     else:
         patched_path = os.path.join(HERE, 'A3000111_afp.bin')
         if not os.path.exists(patched_path):
+            import atexit
             import tempfile
             fd, patched_path = tempfile.mkstemp(prefix='A3000111_afp_', suffix='.bin')
             os.close(fd)
+            is_temp = True
+            atexit.register(lambda p=patched_path: os.path.exists(p) and os.unlink(p))
     info = S.make_image(src_path, patched_path)
     rom = open(patched_path, 'rb').read()
     results = {'image': os.path.basename(patched_path), 'crc16_xmodem': hex(info['crc']),
@@ -254,6 +262,30 @@ def main():
               f"poll_state={gb(r,0x45684)} flags={gb(r,0x45685)} cnt={gb(r,0x45686)} "
               f"transports={trans} stub_calls_n={len(stub_calls)} stop={r.ret_reason}")
 
+    # --- T4b: B6 poll first-response completion & transport-error recovery ---
+    rx_ok0 = [0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x27, 0x29]
+    for fail_first, tag, exp_trans, exp_cnt in [
+            (False, 'B6_poll_first_response_completes', 2, 9),
+            (True, 'B6_poll_transport_error_retries', 3, 8)]:
+        r = sim.fresh(stubs={0x0A8F10, 0x0A8F58, 0x0A7F10},
+                      c8_responses=[rx_ok0], c8_fail_first=fail_first)
+        sb(r, 0x3f7f5, 0x03)
+        sb(r, 0x3f824, 0x04)
+        sb(r, 0x45667, 0)
+        r.cpu.r[4] = 4
+        r.run(0x0A6A30, max_steps=30000, stop_pcs={0x0A6B64})
+        sc = [hex(t) for t, _, _, _ in r.stub_log]
+        trans = sc.count('0xa7f10')
+        consumed = [gb(r, a) for a in (0x45687, 0x45688, 0x45689, 0x4568a)]
+        raw_c8 = [gb(r, a) for a in (0x45680, 0x45681, 0x45682, 0x45683)]
+        check(tag,
+              trans == exp_trans and gb(r, 0x45684) == 0 and gb(r, 0x45685) == 2
+              and gb(r, 0x45686) == exp_cnt and consumed == rx_ok0[4:8]
+              and raw_c8 == [0x24, 0x25, 0x00, 0x29],
+              f"transports={trans} state={gb(r,0x45684)} flags={gb(r,0x45685)} "
+              f"cnt={gb(r,0x45686)} consumed={[hex(x) for x in consumed]} "
+              f"rawC8={[hex(x) for x in raw_c8]} stop={r.ret_reason}")
+
     # --- T5: integrated 0x0A6A30 r4=4 flow: B6 -> C8 polls -> 0x0A8F10 -> EF ---
     rx_nc = [0x10, 0x11, 0x12, 0x13, 0x14, 0x15, 0x16, 0x17]   # rx[6]=0x16: bit0=0
     rx_ok = [0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x27, 0x29]   # rx[6]=0x27: bit0=1
@@ -303,6 +335,35 @@ def main():
         return sorted(k for k in ks if not (0x7E000 <= k < 0x7F100)
                       and a.m.ram.get(k, 0) != b.m.ram.get(k, 0))
 
+    # --- T5b: full 0x0A6A30 function stack discipline & stock equivalence ---
+    def _run_full_6a30(image, gate):
+        rr = sim.Runner(image, 0x80000, depth_limit=12,
+                        stubs={0x0A8F10, 0x0A8F58, 0x0A7F10, 0x0A8450})
+        sb(rr, 0x3f7f5, gate)
+        sb(rr, 0x3f824, 0x04)
+        sb(rr, 0x45667, 0)
+        rr.cpu.r[4] = 4
+        rr.run(0x0A6A30, max_steps=30000)
+        return rr
+
+    fs_ = _run_full_6a30(rom, 0x02)
+    fo_ = _run_full_6a30(orig, 0x02)
+    dd_full = _nonstack_diff(fs_, fo_)
+    check('full_0A6A30_gate_false_matches_stock',
+          fs_.ret_reason == '顶层函数返回' and fs_.cpu.r[15] == 0x7F000
+          and not dd_full,
+          f'stop={fs_.ret_reason} steps={fs_.cpu.steps} SP=0x{fs_.cpu.r[15]:X} '
+          f'non-stack RAM diff={len(dd_full)} {[hex(x) for x in dd_full[:8]]}')
+
+    ft = _run_full_6a30(rom, 0x03)
+    check('full_0A6A30_gate_true_timeout_returns_balanced',
+          ft.ret_reason == '顶层函数返回' and ft.cpu.r[15] == 0x7F000
+          and gb(ft, 0x45684) == 0 and gb(ft, 0x45685) == 0
+          and gb(ft, 0x45686) == 0
+          and [hex(t) for t, _, _, _ in ft.stub_log].count('0xa7f10') == 11,
+          f'stop={ft.ret_reason} steps={ft.cpu.steps} SP=0x{ft.cpu.r[15]:X} '
+          f'state={gb(ft,0x45684)} flags={gb(ft,0x45685)} cnt={gb(ft,0x45686)}')
+
     pa = _run_e7_state(rom, 0x02)
     oa = _run_e7_state(orig, 0x02)
     dd = _nonstack_diff(pa, oa)
@@ -345,6 +406,8 @@ def main():
     results['fails'] = fails
     open(args.json, 'w', encoding='utf-8').write(json.dumps(results, ensure_ascii=False, indent=2))
     print('\nwrote', args.json, '| fails:', fails)
+    if is_temp and os.path.exists(patched_path):
+        os.unlink(patched_path)
     return 1 if fails else 0
 
 

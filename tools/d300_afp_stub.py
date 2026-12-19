@@ -42,7 +42,7 @@ CAVE_OFF = CAVE_VA - BASE
 CAVE_END = 0x0F8000 - BASE
 
 # hook targets (VA)
-T_E7 = 0x0A719A          # E7 ctor: span 12 bytes, resume 0x0A71AE
+T_E7 = 0x0A719A          # E7 ctor: span 12 bytes, resume 0x0A71A6
 RESUME_E7 = 0x0A71A6
 T_C2 = 0x0A7180          # C2 ctor: span 10 bytes, resume 0x0A718A
 RESUME_C2 = 0x0A718A

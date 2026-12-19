@@ -1,6 +1,7 @@
 # D300 A（`A3000111.bin`）AF-P 最小 stub 实现与 frbox 验证
 
-> 日期：2026-12-18（第三轮考证更新：stub 358 B / CRC `0xE38C` / 18 用例）
+> 日期：2026-12-19（第五轮代码审计更新；当前 stub 624 B / CRC `0x8F75` / **22/22 PASS**）
+> 说明：§1–§7 为第三轮 358 B 版本记录，§8 为第四轮 624 B 版本记录，§9 为第五轮代码审计（当前结论）
 > 对象：`d300_repo/A3000111.bin`（Fujitsu FR，基址 `0x00080000`）
 > 产物：`work/A3000111_afp.bin`（补丁镜像）、`work/d300_afp_stub.py`（生成器）、
 > `work/d300_afp_frbox_verify.py`（frbox 验证）、`work/d300_afp_frbox_results.json`
@@ -90,7 +91,7 @@ buf[4]=0x00, buf[5]=0x18, buf[6]=0x00; tx_len(0x45622)=7, rx_len(0x45623)=0
 - `0xF1` 响应 `rx[7]=0x10` → `0x3F7D3=0x10`（bit4=1）→ 进入 `0x0A8F10` 门控
   （`0x0A8F2E btsth 0x10,@r0`）→ `call:D 0x0A719A`（命中 EF/E7 hook）
 
-结果（第一轮 10 项全 PASS；最新 18 项结果见 §7.3，`work/d300_afp_frbox_results.json`）：
+结果（第一轮 10 项全 PASS；第三轮 18 项见 §7.3；最新 22 项见 §9，`work/d300_afp_frbox_results.json`）：
 
 | 用例 | 输入 | 结果 |
 |---|---|---|
@@ -115,7 +116,7 @@ buf[4]=0x00, buf[5]=0x18, buf[6]=0x00; tx_len(0x45622)=7, rx_len(0x45623)=0
 ```bash
 cd D:/Documents/Workbuddy/D7100固件/work
 python d300_afp_stub.py                 # 生成 A3000111_afp.bin（重算 CRC-16/XMODEM）
-python d300_afp_frbox_verify.py         # 运行 frbox 端到端验证（18 项断言）
+python d300_afp_frbox_verify.py         # 运行 frbox 端到端验证（当前 22 项断言）
 python d300_patch.py check A3000111_afp.bin
 ```
 
@@ -294,3 +295,60 @@ python d300_patch.py check A3000111_afp.bin
 - `work/A3000111_afp.bin`：624 B stub，CRC `0x8F75`，MD5 `d6538a644f10ec3e4e338d02f482f660`；
 - `work/d300_afp_frbox_results.json`：18/18 PASS（含 `poll_state/poll_count/transports` 详情）；
 - 局限：轮询次数上限 10 为安全上限；`0x45684..8A` 为 stub 新槽，未接 D300 上层消费者；仍未实机验证。
+
+
+---
+
+## 9. 第五轮：项目代码审计与回归扩充（2026-12-19）
+
+> 对象：`tools/d300_afp_stub.py`、`tools/d300_afp_frbox_verify.py`、`tools/d300b_lens_watch_verify.py`、`tools/d300_patch.py`、仓库其余 `tools/*.py`。
+> 本轮未改动补丁逻辑；`A3000111_afp.bin` 仍为 624 B stub、CRC `0x8F75`、MD5 `d6538a644f10ec3e4e338d02f482f660`。
+
+### 9.1 静态检查与镜像差分复核
+
+- `python -m py_compile tools/*.py` 全部通过；`pyflakes` 无未定义名称/语法错误，仅有分析脚本遗留的未使用 import/局部变量（非运行路径缺陷）。
+- 改版镜像相对原版逐字节差分只包含 6 个区间：
+  - `0x0A6B5E`（3 B 实际变化，6 B 挂接槽）：`call 0x0A8F10` → `call b6_stub`
+  - `0x0A7180`（10 B）：C2 构造器跳板 → `c2c8_stub`
+  - `0x0A719A`（12 B）：E7 构造器跳板 → `ef_stub`（10 B 跳板 + 2 B NOP）
+  - `0x0A8864`（6 B）：回读比较跳板 → `scat_stub`
+  - `0x0F5A34..0x0F5CA3`（624 B，连续）：stub 区
+  - 文件末尾 2 B：CRC-16/XMODEM 重算，`stored == calc == 0x8F75`
+- 未发现越界或误改；洞穴剩余 `0x0F5CA4..0x0F7FFF` 仍为 `0xFF`。
+
+### 9.2 汇编/ABI 复核
+
+- 跳板 `ST r12,@-R15; LDI:32 r12,#stub; JMP @r12` 由各 stub 开头的 `LD r12,@R15+` 恢复；EF/C2/stub 路径的栈平衡在下列 T5b 全函数测试中验证。
+- **EF 回退**：重放 `0x0A719A..0x0A71A5`（`ldi20 0x4562C,r6 / ldi8 0xE7,r0 / stb r0,@r6 / ldi20 0x45622,r12`）后跳 `0x0A71A6`，此时 `r12=0x45622`、`r0=0xE7` 与原程序一致；跳转用 `r13`，该寄存器在 `0x0A6A30` 内无引用，且 E7 构造器自身在 `0x0A71CA` 将 `r13` 当临时寄存器使用。
+- **C2 回退**：重放 10 B 后跳 `0x0A718A`；该地址原指令即 `ldi20 0x45622,r12`，故回退跳转覆盖 `r12` 不影响语义。
+- **C8 散写**：复制的 `0x0A886A..0x0A8897` 块内 `bgt`/`blt` 为 PC 相对分支，整体搬迁后目标自动跟随；仅把 `+0x10` 处表指针 `0x0E66F0` 换成 `0x0F5A34`。新表前 4 项与原表 `0x0E66F0[:4]` 完全一致（`3F812/3F813/45621/3F814`），后 4 项为 `0x45680..0x45683`；`0x0E66B4` 的 `0x40` 表未改。
+- **B6 轮询**：`b6_stub` 仅保存/恢复 RP，使用 `r0/r1/r4/r12/r13` 作临时寄存器；`0x0A6A30` 在其调用点后不依赖 `r13`，函数尾声恢复其保存寄存器，`R15` 保持平衡。
+- **B 侧只读脚本**：`0x12E412` 的写入为逆序 `stb`（`0x12E45A`），watch 命中 `0x9F58D105/106`；未改任何 B 镜像字节。
+
+### 9.3 发现并修复的代码问题
+
+| 位置 | 问题 | 修复 |
+|---|---|---|
+| `tools/d300_afp_stub.py:45` | 注释写 `T_E7` 恢复地址为 `0x0A71AE`，与代码/实际 `0x0A71A6` 不符（仅注释错误） | 注释改为 `0x0A71A6` |
+| `tools/d300_afp_frbox_verify.py` | 未传 `--patched` 时生成的临时镜像未清理 | `atexit` 注册清理（正常结束与异常均删除） |
+| `tools/d300b_lens_watch_verify.py` | `writer_0x12E412_watch` 的 detail 字符串在 `order` 为空时会 `IndexError`，掩盖真实 FAIL 原因 | 对 `order` 做空值保护 |
+| `tools/d300b_lens_watch_verify.py` | detail 打印 `id=38`（十进制），与文档 `id=0x26` 易混 | 改为 `id=38 (0x26)` |
+| 仓库 `tools/tx19a_funcs.py` / `tx19a_diff.py` | 与本地工作副本仅换行符不同（`core.autocrlf=true` 的 CRLF/LF 转换） | 内容一致、无功能影响，未改动 |
+
+### 9.4 新增回归用例（18 → 22 项，全 PASS）
+
+| 新增用例 | 覆盖分支 | 实测结果 |
+|---|---|---|
+| `B6_poll_first_response_completes` | 首次 C8 即满足 `rx[6].bit0=1` | `transports=2`，`state=0 flags=2 cnt=9`，消费 `[24,25,27,29]`，原始 `0x45682` 清零 ✓ |
+| `B6_poll_transport_error_retries` | 首次 C8 `0x0A7F10` 返回 `r4=1`（不散写/不消费），下一轮成功 | `transports=3`，`state=0 flags=2 cnt=8`，消费与原始槽同上 ✓ |
+| `full_0A6A30_gate_false_matches_stock` | 完整 `0x0A6A30` 门控假路径 | 76 步正常返回；`SP=0x7F000`；非栈 RAM 与原版 0 差异 ✓ |
+| `full_0A6A30_gate_true_timeout_returns_balanced` | 完整 `0x0A6A30` 门控真超时路径 | 431 步正常返回；`SP=0x7F000`；`state=0 flags=0 cnt=0`；`transports=11` ✓ |
+
+验证结果：`data/d300_afp_frbox_results.json` **22/22 PASS**；`data/d300b_lens_watch_results.json` **8/8 PASS**；`d300_patch.py selftest` 通过。
+
+### 9.5 仍未解决的问题（非本轮代码缺陷）
+
+- B6 轮询上限 10 次为 stub 安全上限（D600 原版无上限）；`0x45684..0x4568A` 尚未接入 D300 上层状态消费。
+- `0x0A8A98`、`0x0A8C34` 入口门控未挂；区间外 10 个 D600 门控对应物未定位。
+- B 侧 `id=0x26` 30 B 同步包源端未定位，AF-P 分类逻辑未写。
+- 未在实机验证；`0xEF` 默认常量与 `0xC8 rx[4..7]` 语义需真机波形/测试确认。

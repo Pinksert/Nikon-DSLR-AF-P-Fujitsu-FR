@@ -73,9 +73,25 @@
       "pass": true,
       "detail": "3F7F5=0x03 3F824=0x04 buf=['0xc8', '0x0', '0x0'] tx=1 rx=8 poll_state=0 flags=0 cnt=0 transports=11 stub_calls_n=33 stop=到达停止点 0x000A6B64"
     },
+    "B6_poll_first_response_completes": {
+      "pass": true,
+      "detail": "transports=2 state=0 flags=2 cnt=9 consumed=['0x24', '0x25', '0x27', '0x29'] rawC8=['0x24', '0x25', '0x0', '0x29'] stop=到达停止点 0x000A6B64"
+    },
+    "B6_poll_transport_error_retries": {
+      "pass": true,
+      "detail": "transports=3 state=0 flags=2 cnt=8 consumed=['0x24', '0x25', '0x27', '0x29'] rawC8=['0x24', '0x25', '0x0', '0x29'] stop=到达停止点 0x000A6B64"
+    },
     "integrated_B6_then_EF": {
       "pass": true,
       "detail": "3F824=0x4 buf[0] write seq=['0xb6', '0xc8', '0xc8', '0xea', '0xef'] consumed=['0x24', '0x25', '0x27', '0x29'] rawC8=['0x24', '0x25', '0x0', '0x29'] poll_state=0 flags=2 cnt=8 final=['0xef', '0x3', '0x3', '0x2', '0x0', '0x18', '0x0'] tx=7 rx=0"
+    },
+    "full_0A6A30_gate_false_matches_stock": {
+      "pass": true,
+      "detail": "stop=顶层函数返回 steps=76 SP=0x7F000 non-stack RAM diff=0 []"
+    },
+    "full_0A6A30_gate_true_timeout_returns_balanced": {
+      "pass": true,
+      "detail": "stop=顶层函数返回 steps=431 SP=0x7F000 state=0 flags=0 cnt=0"
     },
     "regression_E7_fallback_matches_stock": {
       "pass": true,

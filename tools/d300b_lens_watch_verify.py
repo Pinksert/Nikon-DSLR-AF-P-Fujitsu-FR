@@ -96,7 +96,8 @@ def main():
              and int.from_bytes(bytes(t1[4:8]), 'big') == 0x9F58D105
              and int.from_bytes(bytes(t1[8:12]), 'big') == 0x1E)
     check('sync_table_0x1CA934_id26', t1_ok,
-          'id=%d ram_addr=0x%08X len=0x%X' % (
+          'id=%d (0x%X) ram_addr=0x%08X len=0x%X' % (
+              int.from_bytes(bytes(t1[0:4]), 'big'),
               int.from_bytes(bytes(t1[0:4]), 'big'),
               int.from_bytes(bytes(t1[4:8]), 'big'),
               int.from_bytes(bytes(t1[8:12]), 'big')))
@@ -146,7 +147,9 @@ def main():
     check('writer_0x12E412_watch',
           got == payload and all(pc == 0x12E45A for a, v, pc in wr105)
           and order == sorted(order, reverse=True) and len(wr105) == len(payload),
-          f'steps={r["steps"]} watched={watched} writes={len(wr105)} order=0x{order[0]:X}..0x{order[-1]:X} pc=0x12E45A')
+          f'steps={r["steps"]} watched={watched} writes={len(wr105)}'
+          + (f' order=0x{order[0]:X}..0x{order[-1]:X}' if order else ' order=none')
+          + ' pc=0x12E45A')
 
     # --- T4: full handler call-site chain 0x12DFF0 -> ... -> 0x12F40A -------
     m = new_machine()
